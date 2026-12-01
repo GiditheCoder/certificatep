@@ -6,17 +6,28 @@ import DownloadReport from "./DownloadReport";
 import AdminScreen from "./AdminScreen";
 import DashboardWithFilter from "./DashboardWithFilter";
 import AuditLogs from "./AuditLogs";
+import Fees from "./Fees";
+import LgaLogo from "./LgaLogo";
 import { Menu, X } from "lucide-react";
 
 const AdminSpec = () => {
   const [activeView, setActiveView] = useState("dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [lgaLogoRequestId, setLgaLogoRequestId] = useState(0);
+  const [admin] = useState(() => {
+    const storedAdmin = localStorage.getItem("user");
+    return storedAdmin ? JSON.parse(storedAdmin) : null;
+  });
+  const lga = admin?.lga?.trim() || "";
 
   const NavBtn = ({ view, label }) => (
     <button
       onClick={() => {
         setActiveView(view);
         setSidebarOpen(false);
+        if (view === "lgaLogo") {
+          setLgaLogoRequestId((requestId) => requestId + 1);
+        }
       }}
       className={`p-2 font-semibold rounded hover:bg-green-200 ${
         activeView === view && "bg-gray-100"
@@ -47,6 +58,8 @@ const AdminSpec = () => {
           <NavBtn view="registerOfficial" label="Register Official" />
           <NavBtn view="downloadReport" label="Download Report" />
           <NavBtn view="auditLogs" label="Audit Logs" />
+          <NavBtn view="fees" label="Fees" />
+          <NavBtn view="lgaLogo" label="LGA Logo" />
         </nav>
       </aside>
 
@@ -74,13 +87,15 @@ const AdminSpec = () => {
               <NavBtn view="registerOfficial" label="Register Official" />
               <NavBtn view="downloadReport" label="Download Report" />
               <NavBtn view="auditLogs" label="Audit Logs" />
+              <NavBtn view="fees" label="Fees" />
+              <NavBtn view="lgaLogo" label="LGA Logo" />
             </nav>
           </div>
         </div>
       )}
 
       {/* ===== MAIN BODY ===== */}
-      <main className="min-w-0 flex-1 p-3 sm:p-6">
+      <main className="min-w-0 flex-1 p-3 pt-16 sm:px-6 sm:pb-6 sm:pt-16 md:pt-6">
         {activeView === "dashboard" && (
           <AdminScreen
             onOpenFilter={() => setActiveView("dashboardWithFilter")}
@@ -92,6 +107,10 @@ const AdminSpec = () => {
         {activeView === "registerOfficial" && <OfficialSignUp />}
         {activeView === "downloadReport" && <DownloadReport />}
         {activeView === "auditLogs" && <AuditLogs />}
+        {activeView === "fees" && <Fees />}
+        {activeView === "lgaLogo" && (
+          <LgaLogo lga={lga} requestId={lgaLogoRequestId} />
+        )}
       </main>
     </div>
   );
