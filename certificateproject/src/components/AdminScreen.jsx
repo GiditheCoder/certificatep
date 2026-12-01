@@ -237,10 +237,10 @@ const AdminScreen = ({onOpenFilter}) => {
         onApply={handleFilterApply}
       />
     )}
-     <div className="flex justify-end mb-4">
+     <div className="relative flex justify-end mb-4 h-5">
   <LogOutIcon
     onClick={handleLogout}
-    className="w-5 h-5 text-gray-600 cursor-pointer hover:text-[#11860F]"
+    className="absolute -top-10 right-0 w-5 h-5 text-gray-600 cursor-pointer hover:text-[#11860F] md:static"
   />
 </div>
 
