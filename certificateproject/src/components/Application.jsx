@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { ArrowLeft, Bell, LogOutIcon, AlertCircle } from "lucide-react";
 import Bg from "../images/Bg.png";
-import StateLogo from "../images/StateLogo.png";
+import StateLogo from "../images/owode.jpeg";
 import { useNavigate } from "react-router-dom";
 import CloseLogo from "../images/close.png";
 import MenuLogo from "../images/menu.png";
@@ -539,7 +539,7 @@ if (formData.nin?.trim() && !/^\d{11}$/.test(formData.nin)) {
         <div className="flex items-center gap-3">
           <img src={StateLogo} alt="State Logo" className="w-10 h-10" />
           <h1 className="text-base sm:text-lg font-semibold text-[#475467]">
-            Ogun State Government
+            Obafemi Owode Local Government
           </h1>
         </div>
 

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import axios from "axios";
-import StateLogo from "../images/StateLogo.png";
+import StateLogo from "../images/owode.jpeg";
 import Bg from "../images/Bg.png";
 import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
@@ -106,7 +106,7 @@ const handleSubmit = async (e) => {
         <div className="flex flex-col items-center text-center mb-6">
           <img src={StateLogo} alt="State Logo" className="w-16 h-16 mb-3" />
           <h2 className="text-lg font-semibold text-gray-800">
-            Ogun State Government
+            Obafemi Owode Local Government
           </h2>
           <p className="text-sm font-medium text-gray-500">
             Fill in your details to create your account

@@ -22,8 +22,8 @@ const About = () => {
           About
         </h2>
         <p className="text-sm sm:text-base md:text-lg text-gray-100 leading-relaxed mb-3 sm:mb-4">
-          The Ogun State LGA Certificate Acquisition Portal is a digital platform designed to simplify and streamline 
-          the process of obtaining Local Government Area (LGA) certificates across the state.
+          The Obafemi Owode Local Government LGA Certificate Acquisition Portal is a digital platform designed to simplify and streamline
+          the process of obtaining Local Government Area (LGA) certificates of origin.
         </p>
         <p className="text-sm sm:text-base md:text-lg text-gray-100 leading-relaxed mb-6 sm:mb-8">
           Built with convenience and transparency in mind, the platform allows residents to easily apply for, track, 

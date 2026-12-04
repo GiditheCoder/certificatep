@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react"; // 👈 use Lucide icons
-import StateLogo from "../images/StateLogo.png";
+import StateLogo from "../images/owode.jpeg";
 import Bg from "../images/Bg.png";
 
 const Login = () => {
@@ -125,7 +125,7 @@ const handleSignIn = async (e) => {
             className="w-12 h-12 sm:w-16 sm:h-16 mb-3"
           />
           <h2 className="text-base sm:text-lg font-semibold text-gray-800">
-            Ogun State Government
+            Obafemi Owode Local Government
           </h2>
           <p className="text-xs sm:text-sm font-medium text-gray-500">Welcome Back</p>
           <p className="text-xs sm:text-sm font-medium text-gray-500">

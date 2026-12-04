@@ -4,7 +4,7 @@ import GovernmentApproved from "../images/GovernmentApproved.png"
 import OgunMap from "../images/OgunMap.png"
 import NigerianMap from "../images/Nigerianmap.png"
 import Speed from "../images/speed.png"
-import StateLogo from "../images/StateLogo.png"
+import StateLogo from "../images/owode.jpeg"
 import MenuLogo from "../images/menu.png"
 import CloseLogo from "../images/close.png"
 import { useNavigate } from 'react-router-dom'
@@ -31,7 +31,7 @@ const Start = () => {
         <div className="flex items-center gap-2">
           <img src={StateLogo} alt="State Logo" className="w-8 h-8 sm:w-10 sm:h-10" />
           <h1 className="font-semibold text-sm sm:text-base lg:text-lg text-[#475467]">
-            Ogun State Government
+            Obafemi Owode Local Government
           </h1>
         </div>
 
@@ -90,19 +90,19 @@ const Start = () => {
               New!
             </span> 
             <span className='font-bold ml-1'>
-              Apply for Local Government Certificates →
+              Apply for Obafemi Owode Certificates of Origin →
             </span>
           </span>
           
-          <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold leading-tight">
-            Apply for Local <br/> 
-            Government <br/> 
-            Certificates <span className="text-[#11860F]">Easily</span>
+          <h2 className="text-[1.75rem] sm:text-[2.125rem] md:text-[2.625rem] lg:text-[3.375rem] font-bold leading-tight">
+            Apply for Obafemi Owode <br/>
+            Certificates of Origin <br/>
+            <span className="text-[#11860F]">Easily</span>
           </h2>
           
           <p className="text-[#475467] font-semibold text-sm sm:text-base lg:text-lg mt-4">
-            Obtain your <strong>Ogun State</strong> Local Government of <br className="hidden sm:block"/> 
-            Origin Certificate with few clicks.
+            Obtain your <strong>Obafemi Owode</strong> Local Government <br className="hidden sm:block"/>
+            Certificate of Origin with few clicks.
           </p>
           
           {/* Action Buttons — NEW approach: inline-flex + max-w on mobile so they stay compact */}

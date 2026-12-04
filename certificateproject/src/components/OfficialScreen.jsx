@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Search, LogOutIcon, Check, X, Clock, KeyRound } from "lucide-react";
-import StateLogo from "../images/StateLogo.png";
+import StateLogo from "../images/owode.jpeg";
 import checkBox from "../images/checkbox.png";
 import box from "../images/boxadmin.png";
 import close from "../images/closemark.png";
@@ -236,7 +236,7 @@ const OfficialScreen = () => {
         <div className="flex items-center space-x-2">
           <img src={StateLogo} alt="State Logo" className="w-8 h-8 rounded-full" />
           <span className="text-base sm:text-lg font-semibold text-[#475467]">
-            Ogun State Government
+            Obafemi Owode Local Government
           </span>
         </div>
 

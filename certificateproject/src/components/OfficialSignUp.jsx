@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import StateLogo from "../images/StateLogo.png";
+import StateLogo from "../images/owode.jpeg";
 import axios from "axios";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -149,7 +149,7 @@ useEffect(() => {
             {/* Header */}
             <div className="flex flex-col items-center mb-6">
               <img src={StateLogo} alt="State Logo" className="w-14 h-14 mb-2" />
-              <h3 className="text-gray-800 font-semibold text-lg">Ogun State Government</h3>
+              <h3 className="text-gray-800 font-semibold text-lg">Obafemi Owode Local Government</h3>
               <p className="text-xs font-medium text-gray-500">Register a Local Government Official</p>
             </div>
 

@@ -1,5 +1,5 @@
 import React from 'react'
-import StateLogo from "../images/StateLogo.png"
+import StateLogo from "../images/owode.jpeg"
 
 const Footer = () => {
   return (
@@ -16,7 +16,7 @@ const Footer = () => {
             />
             <div>
               <h2 className="font-semibold text-base sm:text-lg text-white">
-                Ogun State Government
+                Obafemi Owode Local Government
               </h2>
               <p className="text-xs sm:text-sm text-gray-300">
                 State of Origin Acquisition Portal
@@ -40,7 +40,7 @@ const Footer = () => {
           <div className="border-t border-gray-600" />
           <div className="pt-3 sm:pt-4">
             <p className="text-[10px] sm:text-xs text-gray-400 text-left">
-              © OGUN STATE GOVERNMENT. All rights reserved.
+              © OBAFEMI OWODE LOCAL GOVERNMENT. All rights reserved.
             </p>
           </div>
         </div>

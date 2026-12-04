@@ -4,7 +4,7 @@ import { toast, ToastContainer } from "react-toastify";
 import { useNavigate, useLocation } from "react-router-dom";
 import CloseLogo from "../images/close.png";
 import MenuLogo from "../images/menu.png";
-import StateLogo from "../images/StateLogo.png";
+import StateLogo from "../images/owode.jpeg";
 
 const baseURL = "https://certapp-aae046f75d3f.herokuapp.com/api/v1";
 
@@ -162,7 +162,7 @@ const Signatures = () => {
         <div className="flex items-center space-x-2">
           <img src={StateLogo} alt="State Logo" className="w-8 h-8 rounded-full" />
           <span className="text-base sm:text-lg font-semibold text-gray-700">
-            Ogun State Government
+            Obafemi Owode Local Government
           </span>
         </div>
 

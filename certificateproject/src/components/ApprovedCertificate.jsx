@@ -3,7 +3,7 @@ import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { Document, Image, Page, StyleSheet, Text, View, pdf } from "@react-pdf/renderer";
 import QRCodeGenerator from "qrcode";
 import QRCode from "react-qr-code";
-import StateLogo from "../images/StateLogo.png";
+import StateLogo from "../images/owode.jpeg";
 import MenuLogo from "../images/menu.png";
 import CloseLogo from "../images/close.png";
 import Borderside from "../images/border.png";
@@ -157,6 +157,9 @@ const pdfStyles = StyleSheet.create({
   emphasizedText: {
     fontFamily: "Helvetica-Bold",
   },
+  holderName: {
+    fontSize: 16,
+  },
   issuanceText: {
     marginTop: 18,
     fontSize: 12,
@@ -265,7 +268,7 @@ export const CertificatePdf = ({
 
           <View style={pdfStyles.body}>
             <Text style={pdfStyles.bodyText}>This is to certify that from enquiry made</Text>
-            <Text style={[pdfStyles.bodyText, pdfStyles.emphasizedText]}>{certificate?.fullNames || "N/A"},</Text>
+            <Text style={[pdfStyles.bodyText, pdfStyles.emphasizedText, pdfStyles.holderName]}>{certificate?.fullNames || "N/A"},</Text>
             <Text style={pdfStyles.bodyText}>whose photograph passport is affixed above and who resides at</Text>
             <Text style={[pdfStyles.bodyText, pdfStyles.emphasizedText]}>{certificate?.currentAddress || "N/A"}</Text>
             <Text style={pdfStyles.bodyText}>
@@ -276,9 +279,6 @@ export const CertificatePdf = ({
             <Text style={pdfStyles.bodyText}>
               {lgaName} Local Government Area of Ogun State, Nigeria.
             </Text>
-            <Text style={pdfStyles.bodyText}>
-              Ancestral, Historical and Administrative records verified by the Local Government attested to this fact.
-            </Text>
             <Text style={pdfStyles.issuanceText}>
               This Certificate of Origin is issued today under my hand and the public seal of {lgaName} Local Government
               at Owode this day {certificateDate}.
@@ -287,20 +287,18 @@ export const CertificatePdf = ({
 
           <View style={pdfStyles.signatures}>
             <View style={pdfStyles.signatory}>
-              {signatory?.secretarySignature && (
-                <Image src={resolveImageSource(signatory.secretarySignature)} style={pdfStyles.signatureImage} />
-              )}
-              <View style={pdfStyles.signatureRule} />
-              <Text style={pdfStyles.signatoryName}>{signatory?.secretaryName || ""}</Text>
-              <Text style={pdfStyles.signatoryTitle}>Secretary to the Local Government</Text>
-            </View>
-            <View style={pdfStyles.signatory}>
               {signatory?.chairmanSignature && (
                 <Image src={resolveImageSource(signatory.chairmanSignature)} style={pdfStyles.signatureImage} />
               )}
               <View style={pdfStyles.signatureRule} />
-              <Text style={pdfStyles.signatoryName}>{signatory?.chairmanName || ""}</Text>
               <Text style={pdfStyles.signatoryTitle}>Executive Chairman</Text>
+            </View>
+            <View style={pdfStyles.signatory}>
+              {signatory?.secretarySignature && (
+                <Image src={resolveImageSource(signatory.secretarySignature)} style={pdfStyles.signatureImage} />
+              )}
+              <View style={pdfStyles.signatureRule} />
+              <Text style={pdfStyles.signatoryTitle}>Secretary to the Local Government</Text>
             </View>
           </View>
         </View>
@@ -626,12 +624,8 @@ const downloadPDF = async () => {
   const nativeTown = certificate?.nativeTown || certificate?.town || "N/A";
   const lgaWords = (effectiveLga?.trim() || "Abeokuta South").split(/\s+/);
   const lgaName = lgaWords
-    .map((word, index) =>
-      index === 0
-        ? word.toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase())
-        : word.toLowerCase()
-    )
-    .join("-");
+    .map((word) => word.toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase()))
+    .join(" ");
   const organizationName = `${lgaName} Local Government`;
 
   return (
@@ -660,7 +654,7 @@ const downloadPDF = async () => {
           <img src={StateLogo} alt="Ogun State logo" className="w-8 h-8 sm:w-10 sm:h-10 rounded-full" />
           <div>
             <p className="text-[10px] sm:text-xs uppercase tracking-[0.2em] text-[#55705c]">Digital certificate</p>
-            <p className="text-sm sm:text-base font-bold text-[#1d3023]">Ogun State Government</p>
+            <p className="text-sm sm:text-base font-bold text-[#1d3023]">Obafemi Owode Local Government</p>
           </div>
         </div>
 
@@ -786,7 +780,7 @@ const downloadPDF = async () => {
 
                 <div className="space-y-2 text-center text-sm font-medium leading-6 text-[#19221d] sm:text-base sm:leading-7">
                   <p>This is to certify that from enquiry made</p>
-                  <p className="text-base font-bold sm:text-xl">{name || "N/A"},</p>
+                  <p className="text-xl font-bold sm:text-2xl">{name || "N/A"},</p>
                   <p>whose photograph passport is affixed above and who resides at</p>
                   <p className="font-bold underline">{address || "N/A"}</p>
                   <p>
@@ -795,8 +789,7 @@ const downloadPDF = async () => {
                     <strong className="underline">{certificate?.nativePoliticalWard || "N/A"}</strong> of
                   </p>
                   <p>
-                    {lgaName} Local Government Area of Ogun State, Nigeria. Ancestral, Historical and
-                    Administrative records verified by the Local Government attested to this fact.
+                    {lgaName} Local Government Area of Ogun State, Nigeria.
                   </p>
                   <p className="pt-3">
                     This Certificate of Origin is issued today under my hand and the public seal of{" "}
@@ -806,20 +799,6 @@ const downloadPDF = async () => {
 
                 <div className="mt-10 mb-8 flex flex-col items-end justify-between gap-8 px-2 sm:mt-12 sm:mb-10 sm:flex-row sm:px-8">
   <div className="flex-1 text-center w-full sm:min-w-0">
-    {signatory?.secretarySignature && (
-      <img
-        src={signatory?.secretarySignature}
-        className="w-28 h-16 md:w-32 md:h-18 mx-auto mb-2 object-contain"
-        alt="Secretary Signature"
-      />
-    )}
-    <div className="border-t border-[#26332a] pt-2">
-      <div className="font-bold text-sm md:text-base">{signatory?.secretaryName}</div>
-        <p className="font-semibold text-xs uppercase tracking-wider text-[#55705c]">Secretary to the Local Government</p>
-    </div>
-  </div>
-
-  <div className="flex-1 text-center w-full sm:min-w-0">
     {signatory?.chairmanSignature && (
       <img
         src={signatory?.chairmanSignature}
@@ -828,8 +807,20 @@ const downloadPDF = async () => {
       />
     )}
     <div className="border-t border-[#26332a] pt-2">
-      <div className="font-bold text-sm md:text-base">{signatory?.chairmanName}</div>
       <p className="font-semibold text-xs uppercase tracking-wider text-[#55705c]">Executive Chairman</p>
+    </div>
+  </div>
+
+  <div className="flex-1 text-center w-full sm:min-w-0">
+    {signatory?.secretarySignature && (
+      <img
+        src={signatory?.secretarySignature}
+        className="w-28 h-16 md:w-32 md:h-18 mx-auto mb-2 object-contain"
+        alt="Secretary Signature"
+      />
+    )}
+    <div className="border-t border-[#26332a] pt-2">
+        <p className="font-semibold text-xs uppercase tracking-wider text-[#55705c]">Secretary to the Local Government</p>
     </div>
   </div>
                 </div>

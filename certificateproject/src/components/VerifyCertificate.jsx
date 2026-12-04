@@ -14,7 +14,7 @@ import { ShieldCheck } from "lucide-react";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { useSearchParams } from "react-router-dom";
-import StateLogo from "../images/StateLogo.png";
+import StateLogo from "../images/owode.jpeg";
 import MenuLogo from "../images/menu.png";
 import CloseLogo from "../images/close.png";
 import Borderside from "../images/border.png";
@@ -162,6 +162,9 @@ const pdfStyles = StyleSheet.create({
   emphasizedText: {
     fontFamily: "Helvetica-Bold",
   },
+  holderName: {
+    fontSize: 16,
+  },
   issuanceText: {
     marginTop: 18,
     fontSize: 12,
@@ -286,7 +289,7 @@ const VerificationCertificatePdf = ({
           <Text style={pdfStyles.certificateType}>Certificate of Origin</Text>
           <View style={pdfStyles.body}>
             <Text style={pdfStyles.bodyText}>This is to certify that from enquiry made</Text>
-            <Text style={[pdfStyles.bodyText, pdfStyles.emphasizedText]}>
+            <Text style={[pdfStyles.bodyText, pdfStyles.emphasizedText, pdfStyles.holderName]}>
               {certificate?.fullNames || "N/A"},
             </Text>
             <Text style={pdfStyles.bodyText}>
@@ -306,28 +309,12 @@ const VerificationCertificatePdf = ({
             <Text style={pdfStyles.bodyText}>
               {lgaName} Local Government Area of Ogun State, Nigeria.
             </Text>
-            <Text style={pdfStyles.bodyText}>
-              Ancestral, Historical and Administrative records verified by the Local Government attested to this fact.
-            </Text>
             <Text style={pdfStyles.issuanceText}>
               This Certificate of Origin is issued today under my hand and the public seal of {lgaName} Local Government
               at Owode this day 8th day of October, 2026.
             </Text>
           </View>
           <View style={pdfStyles.signatures}>
-            <View style={pdfStyles.signatory}>
-              {signatory?.secretarySignature && (
-                <PdfImage
-                  src={resolvePdfImageSource(signatory.secretarySignature)}
-                  style={pdfStyles.signatureImage}
-                />
-              )}
-              <View style={pdfStyles.signatureRule} />
-              <Text style={pdfStyles.signatoryName}>{signatory?.secretaryName || ""}</Text>
-              <Text style={pdfStyles.signatoryTitle}>
-                Secretary to the Local Government
-              </Text>
-            </View>
             <View style={pdfStyles.signatory}>
               {signatory?.chairmanSignature && (
                 <PdfImage
@@ -336,8 +323,19 @@ const VerificationCertificatePdf = ({
                 />
               )}
               <View style={pdfStyles.signatureRule} />
-              <Text style={pdfStyles.signatoryName}>{signatory?.chairmanName || ""}</Text>
               <Text style={pdfStyles.signatoryTitle}>Executive Chairman</Text>
+            </View>
+            <View style={pdfStyles.signatory}>
+              {signatory?.secretarySignature && (
+                <PdfImage
+                  src={resolvePdfImageSource(signatory.secretarySignature)}
+                  style={pdfStyles.signatureImage}
+                />
+              )}
+              <View style={pdfStyles.signatureRule} />
+              <Text style={pdfStyles.signatoryTitle}>
+                Secretary to the Local Government
+              </Text>
             </View>
           </View>
         </View>
@@ -483,12 +481,8 @@ const VerifyCertificate = () => {
         app.stateOfOrigin?.trim().toLowerCase() === "ogun" ? app.lga : app.lgaOfResident;
       const lgaName = (effectiveLga?.trim() || "Abeokuta South")
         .split(/\s+/)
-        .map((word, index) =>
-          index === 0
-            ? word.toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase())
-            : word.toLowerCase()
-        )
-        .join("-");
+        .map((word) => word.toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase()))
+        .join(" ");
       const verificationHash = cert.certificateHash || cert.hash || app._id || "certificate";
       const qrCode = await QRCodeGenerator.toDataURL(
         createValidationUrl(verificationHash, cert.approvedBy ?? app.approvedBy),
@@ -557,12 +551,8 @@ const VerifyCertificate = () => {
     const nativePoliticalWard = app.nativePoliticalWard || "N/A";
     const lgaName = (effectiveLga?.trim() || "Abeokuta South")
       .split(/\s+/)
-      .map((word, index) =>
-        index === 0
-          ? word.toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase())
-          : word.toLowerCase()
-      )
-      .join("-");
+      .map((word) => word.toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase()))
+      .join(" ");
     const verificationHash = cert.certificateHash || cert.hash || certificateId;
     const certificateDate = "8th day of October, 2026";
 
@@ -591,7 +581,7 @@ const VerifyCertificate = () => {
             <img src={StateLogo} alt="Ogun State logo" className="w-8 h-8 sm:w-10 sm:h-10 rounded-full" />
             <div>
               <p className="text-[10px] sm:text-xs uppercase tracking-[0.2em] text-[#55705c]">Digital certificate</p>
-              <p className="text-sm sm:text-base font-bold text-[#1d3023]">Ogun State Government</p>
+              <p className="text-sm sm:text-base font-bold text-[#1d3023]">Obafemi Owode Local Government</p>
             </div>
           </div>
 
@@ -736,7 +726,7 @@ const VerifyCertificate = () => {
 
                   <div className="space-y-2 text-center text-sm font-medium leading-6 text-[#19221d] sm:text-base sm:leading-7">
                     <p>This is to certify that from enquiry made</p>
-                    <p className="text-base font-bold sm:text-xl">{name || "N/A"},</p>
+                    <p className="text-xl font-bold sm:text-2xl">{name || "N/A"},</p>
                     <p>whose photograph passport is affixed above and who resides at</p>
                     <p className="font-bold underline">{address || "N/A"}</p>
                     <p>
@@ -745,8 +735,7 @@ const VerifyCertificate = () => {
                       <strong className="underline">{nativePoliticalWard}</strong> of
                     </p>
                     <p>
-                      {lgaName} Local Government Area of Ogun State, Nigeria. Ancestral, Historical and
-                      Administrative records verified by the Local Government attested to this fact.
+                      {lgaName} Local Government Area of Ogun State, Nigeria.
                     </p>
                     <p className="pt-3">
                       This Certificate of Origin is issued today under my hand and the public seal of{" "}
@@ -756,21 +745,6 @@ const VerifyCertificate = () => {
 
                   <div className="mt-10 mb-8 flex flex-col items-end justify-between gap-8 px-2 sm:mt-12 sm:mb-10 sm:flex-row sm:px-8">
                     <div className="w-full flex-1 text-center sm:min-w-0">
-                      {signatory?.secretarySignature && (
-                        <img
-                          src={signatory.secretarySignature}
-                          className="mx-auto mb-2 h-16 w-28 object-contain md:w-32"
-                          alt="Secretary Signature"
-                        />
-                      )}
-                      <div className="border-t border-[#26332a] pt-2">
-                        <div className="text-sm font-bold md:text-base">{signatory?.secretaryName}</div>
-                        <p className="text-xs font-semibold uppercase tracking-wider text-[#55705c]">
-                          Secretary to the Local Government
-                        </p>
-                      </div>
-                    </div>
-                    <div className="w-full flex-1 text-center sm:min-w-0">
                       {signatory?.chairmanSignature && (
                         <img
                           src={signatory.chairmanSignature}
@@ -779,9 +753,22 @@ const VerifyCertificate = () => {
                         />
                       )}
                       <div className="border-t border-[#26332a] pt-2">
-                        <div className="text-sm font-bold md:text-base">{signatory?.chairmanName}</div>
                         <p className="text-xs font-semibold uppercase tracking-wider text-[#55705c]">
                           Executive Chairman
+                        </p>
+                      </div>
+                    </div>
+                    <div className="w-full flex-1 text-center sm:min-w-0">
+                      {signatory?.secretarySignature && (
+                        <img
+                          src={signatory.secretarySignature}
+                          className="mx-auto mb-2 h-16 w-28 object-contain md:w-32"
+                          alt="Secretary Signature"
+                        />
+                      )}
+                      <div className="border-t border-[#26332a] pt-2">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-[#55705c]">
+                          Secretary to the Local Government
                         </p>
                       </div>
                     </div>
@@ -833,7 +820,7 @@ const VerifyCertificate = () => {
           <img src={StateLogo} alt="Ogun State logo" className="h-8 w-8 rounded-full sm:h-10 sm:w-10" />
           <div>
             <p className="text-[10px] uppercase tracking-[0.2em] text-[#55705c] sm:text-xs">Digital certificate</p>
-            <p className="text-sm font-bold text-[#1d3023] sm:text-base">Ogun State Government</p>
+            <p className="text-sm font-bold text-[#1d3023] sm:text-base">Obafemi Owode Local Government</p>
           </div>
         </div>
       </header>

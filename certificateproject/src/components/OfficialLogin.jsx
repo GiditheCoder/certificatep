@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import Baale from "../images/Baale.png";
-import StateLogo from "../images/StateLogo.png";
+import StateLogo from "../images/owode.jpeg";
 import { Eye, EyeOff } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -94,7 +94,7 @@ const OfficialLogin = () => {
       {/* LEFT SIDE */}
       <div className="hidden lg:flex w-1/2 bg-[#11860F] flex-col justify-center items-center text-white p-10">
         <img src={StateLogo} alt="Baale" className="w-56 h-auto mb-6" />
-        <h2 className="text-2xl font-semibold">Ogun State Government</h2>
+        <h2 className="text-2xl font-semibold">Obafemi Owode Local Government</h2>
         <p className="text-lg font-medium mt-2">L.G.A</p>
       </div>
 
@@ -104,7 +104,7 @@ const OfficialLogin = () => {
           <div className="flex flex-col items-center mb-8">
             <img src={StateLogo} alt="State Logo" className="w-14 h-14 mb-3" />
             <h3 className="text-gray-800 font-semibold text-lg">
-              Ogun State Government
+              Obafemi Owode Local Government
             </h3>
             <p className="text-sm text-gray-500 font-medium mt-1">
               Welcome Back

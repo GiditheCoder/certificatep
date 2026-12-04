@@ -74,7 +74,7 @@ const CertValidation = () => {
             </div>
             <h1 className="text-2xl font-bold text-gray-900">Valid Certificate</h1>
             <p className="mt-3 text-gray-600">
-              This certificate has been successfully verified by Ogun State Government.
+              This certificate has been successfully verified by Obafemi Owode Local Government.
             </p>
             {application?.fullNames && (
               <p className="mt-5 border-t border-gray-200 pt-4 font-semibold text-gray-900">

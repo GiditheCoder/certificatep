@@ -4,12 +4,12 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 const Faq = () => {
   const faqs = [
     {
-      question: "What is an LGA Certificate and why do I need it?",
+      question: "What is an LGA Certificate of Origin and why do I need it?",
       answer:
-        "LGA Certificate is an official document issued by your Local Government Area confirming your origin or residency. It is often required for school admissions, job applications, scholarships, and other official verifications.",
+        "LGA Certificate of Origin is an official document issued by your Local Government Area confirming your origin or residency. It is often required for school admissions, job applications, scholarships, and other official verifications.",
     },
     {
-      question: "How do I apply for my LGA Certificate on this platform?",
+      question: "How do I apply for my LGA Certificate of Origin on this platform?",
       answer:
         "Click on 'Apply Now' and fill in your personal details. Make payment and submit your application. You’ll receive a confirmation and can track your application status online.",
     },
@@ -55,10 +55,10 @@ const Faq = () => {
   return (
     <section className="max-w-7xl mx-auto px-6 md:px-12 py-16">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end md:justify-between mb-12">
+      <div className="flex flex-col md:flex-row md:items-start md:justify-between md:gap-8 mb-12">
         <div>
           <h2 className="text-3xl md:text-4xl font-bold text-gray-900 text-center md:text-left">
-            Frequently <br /> Asked Questions
+            Frequently Asked Questions
           </h2>
         </div>
 
@@ -66,7 +66,7 @@ const Faq = () => {
           <p className="text-gray-600 max-w-md">
             Find answers to common questions about <br /> our{" "}
             <span className="font-semibold text-gray-900">
-              Ogun State LGA Certificate Platform
+              Obafemi Owode LGA Certificate of Origin Platform
             </span>
           </p>
 

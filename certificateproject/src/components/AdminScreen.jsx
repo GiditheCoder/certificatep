@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Search, LogOutIcon ,ArrowBigLeft } from "lucide-react";
-import StateLogo from "../images/StateLogo.png";
+import StateLogo from "../images/owode.jpeg";
 import dropdown from "../images/Dropdown.png";
 import checkBox from "../images/checkbox.png";
 import box from "../images/boxadmin.png";

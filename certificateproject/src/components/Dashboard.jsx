@@ -8,7 +8,7 @@ import {
   XCircle,
   KeyRound,
 } from "lucide-react";
-import StateLogo from "../images/StateLogo.png";
+import StateLogo from "../images/owode.jpeg";
 import box from "../images/box.png";
 import blob from "../images/blob.png";
 import Bg from "../images/Bg.png";
@@ -226,7 +226,7 @@ const approvedApps = applications.filter((a) => a.status === "approved");
         <div className="flex items-center gap-3">
           <img src={StateLogo} alt="State Logo" className="w-10 h-10" />
           <h1 className="text-base sm:text-lg font-semibold text-[#475467]">
-            Ogun State Government
+            Obafemi Owode Local Government
           </h1>
         </div>
 
