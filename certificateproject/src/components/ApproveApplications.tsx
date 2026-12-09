@@ -1,37 +1,53 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { ArrowLeft, Check, Clock, Loader2, LogOut, X } from "lucide-react";
-import StateLogo from "../images/owode.jpeg";
+import { CheckCircle2, ExternalLink, FileText, Loader2, PenLine, ShieldCheck, XCircle } from "lucide-react";
 import { useAdminApplication, useReviewApplication } from "@/api/admin";
 import { useSignatory } from "@/api/signatory";
 import { API_BASE_URL } from "@/config/env";
 import { useUser } from "@/context/userContext";
-import { useSignOut } from "@/hooks/useSignOut";
 import { getErrorMessage } from "@/lib/http";
-import type { Application, ApplicationStatus } from "@/types/api";
+import type { Application } from "@/types/api";
+import StatusBadge from "@/components/admin/StatusBadge";
+import StaffLayout from "@/components/staff/StaffLayout";
+import {
+  ALERT_ERROR,
+  ALERT_WARNING,
+  BUTTON_DANGER,
+  BUTTON_DANGER_OUTLINE,
+  BUTTON_PRIMARY,
+  BUTTON_SECONDARY,
+  CARD,
+  FIELD_ERROR,
+  LABEL,
+  MODAL_BACKDROP,
+  MODAL_PANEL,
+  inputClass,
+} from "@/components/staff/styles";
+import { Avatar, LoadingState } from "@/components/staff/ui";
 
 const MIN_REASON = 10;
 
-const passportUrl = (passport: string | undefined) => {
-  if (!passport) return null;
-  return /^(https?:|data:|blob:)/i.test(passport) ? passport : `${API_BASE_URL}/${passport.replace(/^\/+/, "")}`;
+const fileUrl = (path: string | undefined) => {
+  if (!path) return null;
+  return /^(https?:|data:|blob:)/i.test(path) ? path : `${API_BASE_URL}/${path.replace(/^\/+/, "")}`;
 };
 
 const formatDate = (value: string | undefined) =>
-  value ? new Date(value).toLocaleDateString("en-GB", { year: "numeric", month: "short", day: "numeric" }) : "N/A";
-
-const STATUS_STYLE: Partial<Record<ApplicationStatus, { className: string; Icon: typeof Clock; label: string }>> = {
-  approved: { className: "text-green-600", Icon: Check, label: "Approved" },
-  rejected: { className: "text-red-600", Icon: X, label: "Rejected" },
-  pending: { className: "text-yellow-600", Icon: Clock, label: "Pending" },
-};
+  value ? new Date(value).toLocaleDateString("en-GB", { year: "numeric", month: "short", day: "numeric" }) : undefined;
 
 const Detail = ({ label, value }: { label: string; value: string | null | undefined }) => (
-  <div>
-    <dt className="text-sm text-gray-500 mb-1 font-medium">{label}</dt>
-    <dd className="text-base font-medium text-gray-900 break-words">{value || "N/A"}</dd>
+  <div className="min-w-0">
+    <dt className="text-xs font-medium uppercase tracking-wide text-gray-400">{label}</dt>
+    <dd className="mt-1 break-words text-sm font-medium capitalize text-gray-900">{value || "—"}</dd>
   </div>
+);
+
+const Group = ({ title, children }: { title: string; children: ReactNode }) => (
+  <section className="border-t border-gray-100 px-5 py-5 sm:px-6">
+    <h3 className="mb-4 text-sm font-semibold text-gray-900">{title}</h3>
+    <dl className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">{children}</dl>
+  </section>
 );
 
 /** Signature check: approving prints the LGA chairman's and secretary's signatures, so one must exist. */
@@ -44,10 +60,9 @@ const useSignatureReady = (lga: string) => {
   return { state: ready ? ("ready" as const) : ("missing" as const), retry: () => undefined };
 };
 
-/** One pending application: an official approves it or rejects it with a reason. */
+/** One application: an official approves it, or rejects it with a reason. */
 const ApproveApplications = () => {
   const navigate = useNavigate();
-  const signOut = useSignOut();
   const { user } = useUser();
   const lga = user && "lga" in user ? String(user.lga ?? "") : "";
 
@@ -60,6 +75,7 @@ const ApproveApplications = () => {
 
   const signature = useSignatureReady(lga);
   const review = useReviewApplication();
+  const [confirmingApprove, setConfirmingApprove] = useState(false);
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState("");
@@ -83,13 +99,8 @@ const ApproveApplications = () => {
     }
   };
 
-  const handleApprove = () => {
-    if (!application) return;
-    const question = wasRejected
-      ? `Approve the previously rejected application from ${application.fullNames}? A certificate will be issued.`
-      : `Approve the application from ${application.fullNames}? A certificate will be issued.`;
-    if (!window.confirm(question)) return;
-    void submitReview(true);
+  const handleApprove = async () => {
+    if (await submitReview(true)) setConfirmingApprove(false);
   };
 
   const handleReject = async (event: FormEvent) => {
@@ -103,145 +114,133 @@ const ApproveApplications = () => {
     if (await submitReview(false, trimmed)) setRejecting(false);
   };
 
-  const status = application ? STATUS_STYLE[application.status] : undefined;
-  const photo = passportUrl(application?.passport);
+  const letterUrl = fileUrl(application?.docFromCommunityHead ?? undefined);
 
   return (
-    <div className="min-h-screen bg-white p-6 text-gray-900">
-      <header className="flex justify-between items-center border-b border-gray-200 pb-3 mb-6">
-        <div className="flex items-center space-x-2">
-          <img src={StateLogo} alt="" className="w-8 h-8 rounded-full" />
-          <span className="text-base sm:text-lg font-semibold text-[#475467]">Obafemi Owode Local Government</span>
-        </div>
-        <div className="flex items-center gap-3 text-sm">
-          {user && (
-            <div className="hidden sm:block text-right">
-              <p className="font-semibold">{`${user.firstName ?? ""} ${user.lastName ?? ""}`}</p>
-              {"position" in user && <p className="text-gray-400 font-medium text-xs">{String(user.position ?? "")}</p>}
-            </div>
-          )}
-          <button type="button" onClick={signOut} aria-label="Sign out" className="text-gray-600 hover:text-[#11860F]">
-            <LogOut className="w-5 h-5" />
-          </button>
-        </div>
-      </header>
-
-      <div className="max-w-4xl mx-auto px-2 sm:px-6 py-8">
-        <Link to="/officialscreen" className="mb-6 inline-flex items-center gap-2 text-gray-600 hover:text-gray-900">
-          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-          <span className="text-sm font-medium">Back to Applications</span>
-        </Link>
-
-        {!application ? (
-          fetched.isError ? (
-            <p role="alert" className="rounded-md bg-red-50 p-4 text-sm text-red-700">
-              {getErrorMessage(fetched.error, "Could not load this application.")}
-            </p>
-          ) : (
-            <p role="status" className="flex items-center gap-2 text-gray-600">
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Loading application...
-            </p>
-          )
+    <StaffLayout
+      title="Review application"
+      description="Check the applicant's details, then approve or reject."
+      back={{ to: "/officialscreen", label: "Back to applications" }}
+    >
+      {!application ? (
+        fetched.isError ? (
+          <p role="alert" className={ALERT_ERROR}>
+            {getErrorMessage(fetched.error, "Could not load this application.")}
+          </p>
         ) : (
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 sm:p-8">
-            <div className="mb-6">
-              <h1 className="text-2xl font-semibold text-gray-900 mb-1">Application Details</h1>
-              <p className="text-sm text-gray-500 font-medium">Review and take action</p>
-            </div>
+          <div className={CARD}>
+            <LoadingState label="Loading application…" />
+          </div>
+        )
+      ) : (
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <article className={CARD}>
+            <header className="flex flex-col items-center gap-4 px-5 py-6 text-center sm:flex-row sm:px-6 sm:text-left">
+              <Avatar src={fileUrl(application.passport)} name={application.fullNames} size="lg" />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-medium uppercase tracking-wide text-gray-400">Applicant</p>
+                <h2 className="mt-1 truncate text-xl font-semibold capitalize text-gray-900">{application.fullNames}</h2>
+                <p className="mt-1 text-sm text-gray-500">Submitted {formatDate(application.createdAt)}</p>
+                <div className="mt-3">
+                  <StatusBadge status={application.status} />
+                </div>
+              </div>
+            </header>
 
-            {reviewable && signature.state === "loading" && (
-              <p role="status" className="mb-6 text-sm text-gray-600">
-                Checking your LGA signature...
-              </p>
-            )}
-            {reviewable && signature.state === "missing" && (
-              <div role="alert" className="mb-6 rounded-md bg-amber-50 p-3 text-sm text-amber-800">
-                Upload your LGA's signatures before you can approve or reject applications.{" "}
-                {lga && (
-                  <Link to="/signatures" state={{ lga }} className="font-semibold underline">
-                    Upload signatures
-                  </Link>
-                )}
-              </div>
-            )}
-            {reviewable && signature.state === "error" && (
-              <div role="alert" className="mb-6 rounded-md bg-red-50 p-3 text-sm text-red-700">
-                Unable to check your LGA signature, so approval and rejection are unavailable.{" "}
-                <button type="button" onClick={signature.retry} className="font-semibold underline">
-                  Try again
-                </button>
-              </div>
-            )}
-
-            <div className="mb-6 flex flex-col items-center gap-4 sm:flex-row">
-              <div className="w-24 h-24 shrink-0 rounded-full overflow-hidden border border-gray-200 bg-gray-50 flex items-center justify-center">
-                {photo ? (
-                  <img src={photo} alt={`Passport photo of ${application.fullNames}`} className="w-full h-full object-cover" />
-                ) : (
-                  <span className="text-xs text-gray-400">No image</span>
-                )}
-              </div>
-              <div className="text-center sm:text-left">
-                <p className="text-sm text-gray-500 font-medium">Name</p>
-                <h2 className="text-xl font-semibold text-gray-900">{application.fullNames}</h2>
-                {status && (
-                  <p className={`mt-1 flex items-center justify-center gap-1 text-sm font-semibold sm:justify-start ${status.className}`}>
-                    <status.Icon className="w-4 h-4" aria-hidden="true" /> {status.label}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-6 mb-8">
-              <Detail label="Application ID" value={application._id} />
-              <Detail label="Date submitted" value={formatDate(application.createdAt)} />
+            <Group title="Personal details">
               <Detail label="Date of birth" value={formatDate(application.dateOfBirth)} />
               <Detail label="NIN" value={application.nin} />
+              <Detail label="Current address" value={application.currentAddress} />
+              <Detail label="Application ID" value={application._id} />
+            </Group>
+            <Group title="Origin">
               <Detail label="State of origin" value={application.stateOfOrigin} />
               <Detail label="LGA" value={application.lga} />
               <Detail label="Native town" value={application.nativeTown} />
               <Detail label="Village" value={application.village} />
               <Detail label="Native political ward" value={application.nativePoliticalWard} />
               <Detail label="Native polling unit" value={application.nativePollingUnit} />
+              {application.lgaOfResident && <Detail label="LGA of residence" value={application.lgaOfResident} />}
+            </Group>
+            <Group title="Family & community">
               <Detail label="Father's name" value={application.fatherNames} />
               <Detail label="Mother's name" value={application.motherNames} />
               <Detail label="Community head" value={application.communityHead} />
               <Detail label="Community head's contact" value={application.communityHeadContact} />
-              <Detail label="Current address" value={application.currentAddress} />
-              {application.lgaOfResident && <Detail label="LGA of residence" value={application.lgaOfResident} />}
-            </dl>
+            </Group>
 
-            {application.docFromCommunityHead && (
-              <p className="mb-8">
+            {letterUrl && (
+              <section className="border-t border-gray-100 px-5 py-5 sm:px-6">
+                <h3 className="mb-3 text-sm font-semibold text-gray-900">Documents</h3>
                 <a
-                  href={passportUrl(application.docFromCommunityHead) ?? undefined}
+                  href={letterUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="font-semibold text-green-700 underline"
+                  className="group flex items-center gap-3 rounded-xl border border-gray-200 p-3 transition hover:border-green-300 hover:bg-green-50/40"
                 >
-                  View the community head's letter
+                  <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-green-50 text-green-600">
+                    <FileText className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <span className="flex-1 text-sm font-medium text-gray-800">Letter from the community head</span>
+                  <ExternalLink className="h-4 w-4 text-gray-400 group-hover:text-green-600" aria-hidden="true" />
                 </a>
-              </p>
+              </section>
             )}
+          </article>
+
+          <aside className={`${CARD} p-5 sm:p-6 lg:sticky lg:top-24`}>
+            <div className="mb-4 flex items-center gap-2">
+              <ShieldCheck className="h-5 w-5 text-green-600" aria-hidden="true" />
+              <h2 className="text-base font-semibold text-gray-900">Decision</h2>
+            </div>
 
             {reviewable ? (
-              <div className="flex flex-col gap-3">
+              <div className="space-y-4">
                 {wasRejected && (
-                  <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">
+                  <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">
                     This application was rejected
-                    {application.rejectionReason ? ` (reason: ${application.rejectionReason})` : ""}. You can still
-                    approve it.
+                    {application.rejectionReason ? ` (reason: ${application.rejectionReason})` : ""}. You can still approve it.
                   </p>
                 )}
-                <div className="flex flex-col sm:flex-row gap-3">
-                  <button
-                    type="button"
-                    onClick={handleApprove}
-                    disabled={!canReview}
-                    className="flex items-center justify-center gap-2 rounded-md bg-green-700 px-6 py-2.5 font-semibold text-white hover:bg-green-800 disabled:opacity-50"
-                  >
-                    {review.isPending && !rejecting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                    Approve
+                {signature.state === "loading" && (
+                  <p role="status" className="flex items-center gap-2 text-sm text-gray-500">
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Checking your LGA's signatures…
+                  </p>
+                )}
+                {signature.state === "missing" && (
+                  <div role="alert" className={ALERT_WARNING}>
+                    <p>Upload your LGA's signatures before you can approve or reject applications.</p>
+                    {lga && (
+                      <Link
+                        to="/signatures"
+                        state={{ lga }}
+                        className="mt-2 inline-flex items-center gap-1.5 font-semibold text-amber-900 underline-offset-2 hover:underline"
+                      >
+                        <PenLine className="h-4 w-4" aria-hidden="true" /> Upload signatures
+                      </Link>
+                    )}
+                  </div>
+                )}
+                {signature.state === "error" && (
+                  <div role="alert" className={ALERT_ERROR}>
+                    Unable to check your LGA's signatures, so approval and rejection are unavailable.{" "}
+                    <button type="button" onClick={signature.retry} className="font-semibold underline">
+                      Try again
+                    </button>
+                  </div>
+                )}
+                {signature.state === "ready" && (
+                  <p className="text-sm text-gray-500">
+                    {wasRejected
+                      ? "Approving issues the certificate with your LGA's signatures."
+                      : "Approving issues the certificate with your LGA's signatures. Rejecting sends the applicant your reason."}
+                  </p>
+                )}
+
+                <div className="flex flex-col gap-2.5 pt-1">
+                  <button type="button" onClick={() => setConfirmingApprove(true)} disabled={!canReview} className={BUTTON_PRIMARY}>
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    Approve application
                   </button>
                   {!wasRejected && (
                     <button
@@ -252,38 +251,73 @@ const ApproveApplications = () => {
                         setReasonError("");
                       }}
                       disabled={!canReview}
-                      className="rounded-md border border-red-300 px-6 py-2.5 font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                      className={BUTTON_DANGER_OUTLINE}
                     >
+                      <XCircle className="h-4 w-4" aria-hidden="true" />
                       Reject
                     </button>
                   )}
                 </div>
               </div>
             ) : (
-              <p className="rounded-md bg-gray-50 p-3 text-sm text-gray-600">
+              <p className="rounded-xl bg-gray-50 p-3 text-sm text-gray-600">
                 This application has already been {application.status.replace("_", " ")}.
                 {application.rejectionReason && <> Reason: {application.rejectionReason}</>}
               </p>
             )}
+          </aside>
+        </div>
+      )}
+
+      {confirmingApprove && application && (
+        <div className={MODAL_BACKDROP}>
+          <div role="dialog" aria-modal="true" aria-labelledby="approve-title" className={MODAL_PANEL}>
+            <span className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-green-50 text-green-600 ring-1 ring-inset ring-green-600/10">
+              <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <h2 id="approve-title" className="text-lg font-semibold text-gray-900">
+              Approve this application?
+            </h2>
+            <p className="mt-1.5 text-sm text-gray-500">
+              {wasRejected ? "This application was rejected before. " : ""}A certificate will be issued to{" "}
+              <strong className="font-semibold capitalize text-gray-800">{application.fullNames}</strong>.
+            </p>
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setConfirmingApprove(false)}
+                disabled={review.isPending}
+                className={BUTTON_SECONDARY}
+              >
+                Cancel
+              </button>
+              <button type="button" onClick={handleApprove} disabled={review.isPending} className={BUTTON_PRIMARY}>
+                {review.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                Approve
+              </button>
+            </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {rejecting && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+        <div className={MODAL_BACKDROP}>
           <form
             onSubmit={handleReject}
             role="dialog"
             aria-modal="true"
             aria-labelledby="reject-title"
-            className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl"
+            className={MODAL_PANEL}
             noValidate
           >
-            <h2 id="reject-title" className="text-xl font-semibold text-gray-900">
+            <span className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-red-50 text-red-600 ring-1 ring-inset ring-red-600/10">
+              <XCircle className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <h2 id="reject-title" className="text-lg font-semibold text-gray-900">
               Reject application
             </h2>
-            <p className="mt-1 text-sm text-gray-600">The applicant will see this reason.</p>
-            <label htmlFor="rejection-reason" className="mt-4 block text-sm font-semibold text-gray-700">
+            <p className="mt-1.5 text-sm text-gray-500">The applicant will see this reason and can fix their application.</p>
+            <label htmlFor="rejection-reason" className={`${LABEL} mt-5`}>
               Reason for rejection
             </label>
             <textarea
@@ -293,23 +327,15 @@ const ApproveApplications = () => {
               onChange={(event) => setReason(event.target.value)}
               disabled={review.isPending}
               aria-invalid={Boolean(reasonError) || undefined}
-              className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-red-500"
+              placeholder="e.g. The passport photograph is not clear."
+              className={inputClass(Boolean(reasonError))}
             />
-            {reasonError && <p className="mt-1 text-sm text-red-600">{reasonError}</p>}
+            {reasonError && <p className={FIELD_ERROR}>{reasonError}</p>}
             <div className="mt-6 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setRejecting(false)}
-                disabled={review.isPending}
-                className="rounded-md border border-gray-300 px-4 py-2 font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
-              >
+              <button type="button" onClick={() => setRejecting(false)} disabled={review.isPending} className={BUTTON_SECONDARY}>
                 Cancel
               </button>
-              <button
-                type="submit"
-                disabled={review.isPending}
-                className="flex items-center gap-2 rounded-md bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700 disabled:opacity-50"
-              >
+              <button type="submit" disabled={review.isPending} className={BUTTON_DANGER}>
                 {review.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                 Reject application
               </button>
@@ -317,7 +343,7 @@ const ApproveApplications = () => {
           </form>
         </div>
       )}
-    </div>
+    </StaffLayout>
   );
 };
 

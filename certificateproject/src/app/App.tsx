@@ -20,7 +20,6 @@ const Banktransfer = lazy(() => import("@/components/Banktransfer"));
 const ResetPassword = lazy(() => import("@/components/ResetPassword"));
 const Role = lazy(() => import("@/components/Role"));
 const OfficialLogin = lazy(() => import("@/components/OfficialLogin"));
-const OfficialSignUp = lazy(() => import("@/components/OfficialSignUp"));
 const VerifyEmail = lazy(() => import("@/components/VerifyEmail"));
 const RequestEmailVerification = lazy(() => import("@/components/RequestEmailVerification"));
 const OfficialScreen = lazy(() => import("@/components/OfficialScreen"));
@@ -32,7 +31,8 @@ const CertificateConfirmation = lazy(() => import("@/components/CertificateConfi
 const CertificateRequest = lazy(() => import("@/components/CertificateRequest"));
 const Signatures = lazy(() => import("@/components/Signatures"));
 const AdminSpec = lazy(() => import("@/components/AdminSpec"));
-const DownloadReport = lazy(() => import("@/components/DownloadReport"));
+const ReportsPage = lazy(() => import("@/components/staff/ReportsPage"));
+const StaffSettings = lazy(() => import("@/components/staff/StaffSettings"));
 
 const STAFF = ["admin", "super_admin"] as const;
 
@@ -79,7 +79,7 @@ const App = () => (
 
         {/* ---------- Super admins ---------- */}
         <Route element={<RequireAuth allow={["super_admin"]} />}>
-          <Route path="/officialsignup" element={<OfficialSignUp />} />
+          <Route path="/officialsignup" element={<Navigate to="/adminspec?view=registerOfficial" replace />} />
           <Route path="/adminspec" element={<AdminSpec />} />
           {/* Old links to sections of the admin panel. */}
           <Route path="/adminscreen" element={<Navigate to="/adminspec" replace />} />
@@ -89,12 +89,13 @@ const App = () => (
         {/* ---------- Staff (admin + super admin) ---------- */}
         <Route element={<RequireAuth allow={STAFF} />}>
           <Route path="/officialscreen" element={<OfficialScreen />} />
-          <Route path="/officialchangepassword" element={<ChangePassword audience="staff" />} />
+          <Route path="/staff/settings" element={<StaffSettings />} />
+          <Route path="/officialchangepassword" element={<Navigate to="/staff/settings" replace />} />
           <Route path="/approveapplications" element={<ApproveApplications />} />
           <Route path="/signatures" element={<Signatures />} />
           {/* Old link: editing now happens on the same page. */}
           <Route path="/update-signatory" element={<Signatures />} />
-          <Route path="/downloadreport" element={<DownloadReport />} />
+          <Route path="/downloadreport" element={<ReportsPage />} />
         </Route>
       </Routes>
       </Suspense>

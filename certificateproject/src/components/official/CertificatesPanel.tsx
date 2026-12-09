@@ -1,8 +1,22 @@
 import { useState, type FormEvent } from "react";
-import { Loader2 } from "lucide-react";
+import { Award, BadgeCheck, Ban, Loader2, Search, ShieldAlert } from "lucide-react";
 import { useAdminCertificates, useRevokeCertificate } from "@/api/certificates";
 import { getErrorMessage } from "@/lib/http";
 import type { Certificate } from "@/types/api";
+import {
+  ALERT_ERROR,
+  BUTTON_DANGER,
+  BUTTON_DANGER_OUTLINE,
+  BUTTON_SECONDARY,
+  CARD,
+  FIELD_ERROR,
+  INPUT,
+  LABEL,
+  MODAL_BACKDROP,
+  MODAL_PANEL,
+  inputClass,
+} from "@/components/staff/styles";
+import { EmptyState, LoadingState, StatCard } from "@/components/staff/ui";
 
 const MIN_REASON = 10;
 
@@ -36,24 +50,27 @@ const RevokeDialog = ({ certificate, onClose }: { certificate: Certificate; onCl
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div className={MODAL_BACKDROP}>
       <form
         onSubmit={handleSubmit}
         role="dialog"
         aria-modal="true"
         aria-labelledby="revoke-title"
-        className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl"
+        className={MODAL_PANEL}
         noValidate
       >
-        <h2 id="revoke-title" className="text-xl font-bold text-gray-900">
+        <span className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-red-50 text-red-600 ring-1 ring-inset ring-red-600/10">
+          <ShieldAlert className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <h2 id="revoke-title" className="text-lg font-semibold text-gray-900">
           Revoke certificate
         </h2>
-        <p className="mt-2 text-sm text-gray-600">
-          Revoke the certificate for <strong>{name}</strong> ({certificate.certificateRef}). Anyone who checks it will see it
-          is no longer valid. This cannot be undone here.
+        <p className="mt-1.5 text-sm text-gray-500">
+          Revoke the certificate for <strong className="font-semibold text-gray-800">{name}</strong> (
+          {certificate.certificateRef}). Anyone who checks it will see it is no longer valid. This cannot be undone here.
         </p>
-        <label htmlFor="revocation-reason" className="mt-5 block text-sm font-semibold text-gray-700">
-          Revocation reason
+        <label htmlFor="revocation-reason" className={`${LABEL} mt-5`}>
+          Reason
         </label>
         <textarea
           id="revocation-reason"
@@ -63,29 +80,20 @@ const RevokeDialog = ({ certificate, onClose }: { certificate: Certificate; onCl
           placeholder="Explain why this certificate is being revoked"
           disabled={revoke.isPending}
           aria-invalid={Boolean(error) || undefined}
-          className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-red-500"
+          className={inputClass(Boolean(error))}
         />
         {error && (
-          <p role="alert" className="mt-2 text-sm text-red-600">
+          <p role="alert" className={FIELD_ERROR}>
             {error}
           </p>
         )}
         <div className="mt-6 flex justify-end gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={revoke.isPending}
-            className="rounded-md border border-gray-300 px-4 py-2 font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
-          >
+          <button type="button" onClick={onClose} disabled={revoke.isPending} className={BUTTON_SECONDARY}>
             Cancel
           </button>
-          <button
-            type="submit"
-            disabled={revoke.isPending}
-            className="flex items-center gap-2 rounded-md bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700 disabled:opacity-50"
-          >
+          <button type="submit" disabled={revoke.isPending} className={BUTTON_DANGER}>
             {revoke.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-            {revoke.isPending ? "Revoking..." : "Revoke certificate"}
+            {revoke.isPending ? "Revoking…" : "Revoke certificate"}
           </button>
         </div>
       </form>
@@ -101,6 +109,7 @@ const CertificatesPanel = () => {
 
   const term = search.trim().toLowerCase();
   const list = certificates.data ?? [];
+  const revokedCount = list.filter((certificate) => certificate.isRevoked).length;
   const rows = list.filter(
     (certificate) =>
       !term ||
@@ -109,72 +118,104 @@ const CertificatesPanel = () => {
   );
 
   return (
-    <section aria-labelledby="certificates-title">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 id="certificates-title" className="text-xl font-bold">
-          Issued Certificates
-        </h2>
-        <input
-          type="search"
-          aria-label="Search certificates by name or reference"
-          placeholder="Search by name or reference"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          className="min-w-[200px] flex-1 sm:max-w-sm rounded-md border border-gray-300 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-green-600"
-        />
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <StatCard label="Issued" value={list.length} icon={Award} tone="blue" loading={certificates.isLoading} />
+        <StatCard label="Valid" value={list.length - revokedCount} icon={BadgeCheck} tone="green" loading={certificates.isLoading} />
+        <StatCard label="Revoked" value={revokedCount} icon={Ban} tone="red" loading={certificates.isLoading} />
       </div>
 
-      {certificates.isLoading ? (
-        <p role="status" className="py-10 text-center text-gray-600 animate-pulse">
-          Loading certificates...
-        </p>
-      ) : certificates.isError ? (
-        <p role="alert" className="py-10 text-center text-red-600">
-          {getErrorMessage(certificates.error, "Unable to load certificates.")}
-        </p>
-      ) : rows.length === 0 ? (
-        <p className="py-10 text-center font-medium text-gray-400">
-          {list.length ? "No matching certificates." : "No certificates found."}
-        </p>
-      ) : (
-        <ul className="divide-y divide-gray-200 rounded-md border border-gray-200 bg-white shadow-sm">
-          {rows.map((certificate) => {
-            const app = certificate.application;
-            return (
-              <li key={certificate._id} className="flex items-center justify-between gap-4 p-4">
-                <span className="min-w-0">
-                  <span className="block truncate font-semibold">{app?.fullNames || "Unknown"}</span>
-                  <span className="mt-1 block truncate text-sm text-gray-500">
-                    {certificateLga(certificate) || "LGA unavailable"}
-                    {app?.stateOfOrigin && <> · {app.stateOfOrigin}</>}
-                    {" · "}
-                    {certificate.certificateRef}
+      <section className={CARD} aria-labelledby="certificates-title">
+        <div className="flex flex-col gap-3 border-b border-gray-100 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          <div>
+            <h2 id="certificates-title" className="text-base font-semibold text-gray-900">
+              Issued certificates
+            </h2>
+            <p className="mt-0.5 text-sm text-gray-500">Search by applicant name or certificate reference.</p>
+          </div>
+          <div className="relative sm:w-80">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
+            <input
+              type="search"
+              aria-label="Search certificates by name or reference"
+              placeholder="Name or reference"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              className={`${INPUT} pl-10`}
+            />
+          </div>
+        </div>
+
+        {certificates.isLoading ? (
+          <LoadingState label="Loading certificates…" />
+        ) : certificates.isError ? (
+          <div className="p-5">
+            <p role="alert" className={ALERT_ERROR}>
+              {getErrorMessage(certificates.error, "Unable to load certificates.")}
+            </p>
+          </div>
+        ) : rows.length === 0 ? (
+          <EmptyState
+            icon={Award}
+            title={list.length ? "No matching certificates" : "No certificates yet"}
+            description={list.length ? "Try another name or reference." : "Approved applications will appear here."}
+          />
+        ) : (
+          <ul className="divide-y divide-gray-100">
+            {rows.map((certificate) => {
+              const app = certificate.application;
+              return (
+                <li key={certificate._id} className="flex items-center gap-4 px-4 py-3.5 sm:px-5">
+                  <span
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset ${
+                      certificate.isRevoked ? "bg-red-50 text-red-500 ring-red-600/10" : "bg-green-50 text-green-600 ring-green-600/10"
+                    }`}
+                  >
+                    {certificate.isRevoked ? <Ban className="h-5 w-5" aria-hidden="true" /> : <Award className="h-5 w-5" aria-hidden="true" />}
                   </span>
-                </span>
-                <span className="shrink-0 text-right text-xs text-gray-500">
-                  <span className="mb-1 block">{new Date(certificate.updatedAt || certificate.createdAt).toLocaleDateString()}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold capitalize text-gray-900">
+                      {app?.fullNames || "Unknown applicant"}
+                    </span>
+                    <span className="mt-0.5 block truncate text-xs text-gray-500">
+                      <span className="font-mono">{certificate.certificateRef}</span>
+                      {" · "}
+                      {certificateLga(certificate) || "LGA unavailable"}
+                      {app?.stateOfOrigin && <>, {app.stateOfOrigin}</>}
+                      {" · "}
+                      {new Date(certificate.updatedAt || certificate.createdAt).toLocaleDateString(undefined, {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      })}
+                    </span>
+                  </span>
                   {certificate.isRevoked ? (
-                    <span className="font-semibold text-red-600" title={certificate.revocationReason}>
+                    <span
+                      className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-2.5 py-1 text-xs font-medium text-red-700 ring-1 ring-inset ring-red-600/15"
+                      title={certificate.revocationReason}
+                    >
+                      <span className="h-1.5 w-1.5 rounded-full bg-red-500" aria-hidden="true" />
                       Revoked
                     </span>
                   ) : (
                     <button
                       type="button"
                       onClick={() => setSelected(certificate)}
-                      className="font-semibold text-red-600 hover:underline"
+                      className={`${BUTTON_DANGER_OUTLINE} px-3 py-1.5 text-xs`}
                     >
                       Revoke
                     </button>
                   )}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
 
       {selected && <RevokeDialog certificate={selected} onClose={() => setSelected(null)} />}
-    </section>
+    </div>
   );
 };
 

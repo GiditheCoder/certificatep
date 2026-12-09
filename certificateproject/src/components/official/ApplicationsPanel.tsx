@@ -1,27 +1,14 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, Clock, Search, X } from "lucide-react";
-import checkBox from "../../images/checkbox.png";
-import box from "../../images/boxadmin.png";
-import close from "../../images/closemark.png";
+import { CheckCircle2, ChevronRight, Clock3, Files, Inbox, Search, SlidersHorizontal, XCircle } from "lucide-react";
 import { useApplicationsByStatus, type ReviewStatus } from "@/api/admin";
 import { API_BASE_URL } from "@/config/env";
 import type { Application } from "@/types/api";
+import StatusBadge from "@/components/admin/StatusBadge";
+import { ALERT_ERROR, BUTTON_PRIMARY, BUTTON_SECONDARY, CARD, INPUT, LABEL } from "@/components/staff/styles";
+import { Avatar, EmptyState, LoadingState, SegmentedTabs, StatCard } from "@/components/staff/ui";
 
 type Row = Application & { reviewStatus: ReviewStatus };
-
-const TABS: ReadonlyArray<{ label: string; status?: ReviewStatus }> = [
-  { label: "All" },
-  { label: "Pending", status: "pending" },
-  { label: "Approved", status: "approved" },
-  { label: "Rejected", status: "rejected" },
-];
-
-const BADGE: Record<ReviewStatus, { className: string; label: string; Icon: typeof Check }> = {
-  approved: { className: "bg-green-200 text-green-700 font-medium", label: "Approved", Icon: Check },
-  rejected: { className: "bg-red-100 text-red-700", label: "Rejected", Icon: X },
-  pending: { className: "bg-yellow-100 text-yellow-700", label: "Pending", Icon: Clock },
-};
 
 const MONTHS = Array.from({ length: 12 }, (_, index) =>
   new Date(2000, index, 1).toLocaleString("default", { month: "long" })
@@ -32,15 +19,8 @@ const passportUrl = (passport: string | undefined) => {
   return /^(https?:|data:|blob:)/i.test(passport) ? passport : `${API_BASE_URL}/${passport.replace(/^\/+/, "")}`;
 };
 
-const StatCard = ({ label, value, icon }: { label: string; value: number | string; icon: string }) => (
-  <div className="flex-1 p-4 rounded-lg shadow-sm border border-gray-100">
-    <p className="text-black font-bold text-xl sm:text-2xl">{label}</p>
-    <div className="flex justify-between items-center mt-2">
-      <p className="text-xl sm:text-2xl font-bold tabular-nums">{value}</p>
-      <img src={icon} alt="" className="w-10 h-10" />
-    </div>
-  </div>
-);
+const formatDate = (value: string) =>
+  new Date(value).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
 /** The official's applications, by review status, with search and a month/year filter. */
 const ApplicationsPanel = () => {
@@ -57,13 +37,25 @@ const ApplicationsPanel = () => {
   const [month, setMonth] = useState("");
   const [year, setYear] = useState("");
   const [filterOpen, setFilterOpen] = useState(false);
+  const filterRef = useRef<HTMLDivElement>(null);
+
+  // Close the filter popover on an outside click.
+  useEffect(() => {
+    if (!filterOpen) return undefined;
+    const onClick = (event: MouseEvent) => {
+      if (!filterRef.current?.contains(event.target as Node)) setFilterOpen(false);
+    };
+    document.addEventListener("mousedown", onClick);
+    return () => document.removeEventListener("mousedown", onClick);
+  }, [filterOpen]);
 
   const all = useMemo<Row[]>(
-    () => [
-      ...(pending.data ?? []).map((app) => ({ ...app, reviewStatus: "pending" as const })),
-      ...(approved.data ?? []).map((app) => ({ ...app, reviewStatus: "approved" as const })),
-      ...(rejected.data ?? []).map((app) => ({ ...app, reviewStatus: "rejected" as const })),
-    ],
+    () =>
+      [
+        ...(pending.data ?? []).map((app) => ({ ...app, reviewStatus: "pending" as const })),
+        ...(approved.data ?? []).map((app) => ({ ...app, reviewStatus: "approved" as const })),
+        ...(rejected.data ?? []).map((app) => ({ ...app, reviewStatus: "rejected" as const })),
+      ].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)),
     [pending.data, approved.data, rejected.data]
   );
 
@@ -79,167 +71,165 @@ const ApplicationsPanel = () => {
     return true;
   });
   const dateFilterOn = Boolean(month || year);
+  const count = (data: Application[] | undefined) => data?.length ?? 0;
 
   return (
-    <>
-      <div className="flex flex-col sm:flex-row gap-4 mb-6">
-        <StatCard label="Total Applications" value={loading ? "—" : all.length} icon={box} />
-        <StatCard label="Approved" value={approved.data?.length ?? "—"} icon={checkBox} />
-        <StatCard label="Rejected" value={rejected.data?.length ?? "—"} icon={close} />
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatCard label="Total applications" value={all.length} icon={Files} tone="blue" loading={loading} />
+        <StatCard label="Awaiting review" value={count(pending.data)} icon={Clock3} tone="amber" loading={pending.isLoading} />
+        <StatCard label="Approved" value={count(approved.data)} icon={CheckCircle2} tone="green" loading={approved.isLoading} />
+        <StatCard label="Rejected" value={count(rejected.data)} icon={XCircle} tone="red" loading={rejected.isLoading} />
       </div>
 
       {failed && (
-        <p role="alert" className="mb-4 text-red-600">
+        <p role="alert" className={ALERT_ERROR}>
           Some applications could not be loaded. Please refresh and try again.
         </p>
       )}
 
-      <div className="flex items-center mb-4 relative flex-wrap gap-2">
-        <div className="relative flex-1 min-w-[150px]">
-          <input
-            type="search"
-            aria-label="Search applicants by name"
-            placeholder="Search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            className="w-full border border-gray-300 rounded-md py-2 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-green-600"
+      <section className={CARD}>
+        <div className="flex flex-col gap-3 border-b border-gray-100 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+          <SegmentedTabs
+            label="Application status"
+            value={status}
+            onChange={setStatus}
+            options={[
+              { label: "All", value: undefined, count: all.length },
+              { label: "Pending", value: "pending", count: count(pending.data) },
+              { label: "Approved", value: "approved", count: count(approved.data) },
+              { label: "Rejected", value: "rejected", count: count(rejected.data) },
+            ]}
           />
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" aria-hidden="true" />
-        </div>
-        <button
-          type="button"
-          onClick={() => setFilterOpen((open) => !open)}
-          aria-expanded={filterOpen}
-          className={`flex items-center border rounded-md px-3 py-2 text-sm font-medium hover:bg-gray-50 ${
-            dateFilterOn ? "border-green-600 text-green-700" : "border-gray-300 text-gray-700"
-          }`}
-        >
-          Filters{dateFilterOn && " (on)"}
-        </button>
-
-        {filterOpen && (
-          <div className="absolute right-0 top-12 z-40 w-72 rounded-lg border border-gray-200 bg-white p-5 shadow-xl">
-            <h2 className="text-lg font-semibold mb-4 text-gray-800">Filter by date</h2>
-            <label className="block text-sm font-medium text-gray-600">
-              Month
-              <select
-                value={month}
-                onChange={(event) => setMonth(event.target.value)}
-                className="mt-1 w-full border border-gray-300 rounded-md px-3 py-2"
-              >
-                <option value="">All months</option>
-                {MONTHS.map((name, index) => (
-                  <option key={name} value={index + 1}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="mt-3 block text-sm font-medium text-gray-600">
-              Year
+          <div className="flex gap-2">
+            <div className="relative min-w-0 flex-1 lg:w-72 lg:flex-none">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
               <input
-                type="number"
-                inputMode="numeric"
-                min={2020}
-                max={new Date().getFullYear()}
-                value={year}
-                onChange={(event) => setYear(event.target.value.slice(0, 4))}
-                placeholder={String(new Date().getFullYear())}
-                className="mt-1 w-full border border-gray-300 rounded-md px-3 py-2"
+                type="search"
+                aria-label="Search applicants by name"
+                placeholder="Search applicants"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                className={`${INPUT} pl-10`}
               />
-            </label>
-            <div className="flex justify-end gap-2 mt-4">
+            </div>
+            <div className="relative" ref={filterRef}>
               <button
                 type="button"
-                onClick={() => {
-                  setMonth("");
-                  setYear("");
-                }}
-                className="px-4 py-2 border rounded-md text-sm hover:bg-gray-50"
+                onClick={() => setFilterOpen((open) => !open)}
+                aria-expanded={filterOpen}
+                className={`${BUTTON_SECONDARY} ${dateFilterOn ? "border-green-300 bg-green-50 text-green-800 hover:bg-green-50" : ""}`}
               >
-                Reset
+                <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+                <span className="hidden sm:inline">Filters</span>
+                {dateFilterOn && <span className="h-1.5 w-1.5 rounded-full bg-green-600" aria-label="(on)" />}
               </button>
-              <button
-                type="button"
-                onClick={() => setFilterOpen(false)}
-                className="px-4 py-2 bg-green-600 text-white rounded-md text-sm hover:bg-green-700"
-              >
-                Done
-              </button>
+
+              {filterOpen && (
+                <div className="absolute right-0 top-full z-30 mt-2 w-72 rounded-2xl border border-gray-200 bg-white p-5 shadow-xl">
+                  <p className="mb-4 text-sm font-semibold text-gray-900">Filter by date</p>
+                  <label className={LABEL} htmlFor="filter-month">
+                    Month
+                  </label>
+                  <select id="filter-month" value={month} onChange={(event) => setMonth(event.target.value)} className={INPUT}>
+                    <option value="">All months</option>
+                    {MONTHS.map((name, index) => (
+                      <option key={name} value={index + 1}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                  <label className={`${LABEL} mt-4`} htmlFor="filter-year">
+                    Year
+                  </label>
+                  <input
+                    id="filter-year"
+                    type="number"
+                    inputMode="numeric"
+                    min={2020}
+                    max={new Date().getFullYear()}
+                    value={year}
+                    onChange={(event) => setYear(event.target.value.slice(0, 4))}
+                    placeholder={String(new Date().getFullYear())}
+                    className={INPUT}
+                  />
+                  <div className="mt-5 flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMonth("");
+                        setYear("");
+                      }}
+                      className={BUTTON_SECONDARY}
+                    >
+                      Reset
+                    </button>
+                    <button type="button" onClick={() => setFilterOpen(false)} className={BUTTON_PRIMARY}>
+                      Done
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
-        )}
-      </div>
-
-      <div className="overflow-x-auto">
-        <div className="flex font-semibold space-x-4 mb-4 border-b border-gray-300 min-w-max" role="tablist" aria-label="Application status">
-          {TABS.map((tab) => (
-            <button
-              key={tab.label}
-              type="button"
-              role="tab"
-              aria-selected={status === tab.status}
-              onClick={() => setStatus(tab.status)}
-              className={`py-2 px-4 -mb-px border-b-2 whitespace-nowrap ${
-                status === tab.status ? "border-green-600 text-green-600" : "border-transparent text-gray-600"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
         </div>
-      </div>
 
-      {loading ? (
-        <p role="status" className="text-center py-10 text-gray-900 animate-pulse">
-          Loading applications...
-        </p>
-      ) : rows.length === 0 ? (
-        <p className="text-center py-10 font-medium text-gray-400">No applications match.</p>
-      ) : (
-        <ul className="bg-white border border-gray-200 rounded-md shadow-sm divide-y divide-gray-200">
-          {rows.map((app) => {
-            const badge = BADGE[app.reviewStatus];
-            const photo = passportUrl(app.passport);
-            const content = (
-              <>
-                <span className="w-12 h-12 shrink-0 rounded-full overflow-hidden bg-gray-100 flex items-center justify-center">
-                  {photo ? (
-                    <img src={photo} alt="" className="w-full h-full object-cover" />
+        {loading ? (
+          <LoadingState label="Loading applications…" />
+        ) : rows.length === 0 ? (
+          <EmptyState
+            icon={Inbox}
+            title={all.length ? "No applications match" : "No applications yet"}
+            description={
+              all.length ? "Try another status, name or date." : "New applications for your LGA will appear here."
+            }
+          />
+        ) : (
+          <ul className="divide-y divide-gray-100">
+            {rows.map((app) => {
+              const reviewable = app.reviewStatus === "pending" || app.reviewStatus === "rejected";
+              const content = (
+                <>
+                  <Avatar src={passportUrl(app.passport)} name={app.fullNames} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold capitalize text-gray-900">
+                      {app.fullNames || "Unknown applicant"}
+                    </span>
+                    <span className="mt-0.5 block truncate text-xs text-gray-500">
+                      Applied {formatDate(app.createdAt)}
+                      {app.nativeTown ? ` · ${app.nativeTown}` : ""}
+                    </span>
+                  </span>
+                  <StatusBadge status={app.reviewStatus} />
+                  <ChevronRight
+                    className={`h-4 w-4 shrink-0 ${reviewable ? "text-gray-300 group-hover:text-green-600" : "invisible"}`}
+                    aria-hidden="true"
+                  />
+                </>
+              );
+              return (
+                <li key={app._id}>
+                  {reviewable ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigate(`/approveapplications?id=${encodeURIComponent(app._id)}`, { state: { application: app } })
+                      }
+                      className="group flex w-full items-center gap-4 px-4 py-3.5 text-left transition hover:bg-green-50/40 sm:px-5"
+                      aria-label={`Review application from ${app.fullNames || "unknown applicant"}`}
+                    >
+                      {content}
+                    </button>
                   ) : (
-                    <span className="text-xs text-gray-400">No image</span>
+                    <div className="flex items-center gap-4 px-4 py-3.5 sm:px-5">{content}</div>
                   )}
-                </span>
-                <span className="flex-1 min-w-0">
-                  <span className="block font-semibold truncate">{app.fullNames || "Unknown"}</span>
-                  <span className="block text-xs text-gray-500">{new Date(app.createdAt).toLocaleDateString()}</span>
-                </span>
-                <span className={`text-xs px-3 py-1 rounded-full flex items-center gap-1 ${badge.className}`}>
-                  <badge.Icon className="w-3 h-3" aria-hidden="true" />
-                  {badge.label}
-                </span>
-              </>
-            );
-            return (
-              <li key={app._id}>
-                {app.reviewStatus === "pending" || app.reviewStatus === "rejected" ? (
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/approveapplications?id=${encodeURIComponent(app._id)}`, { state: { application: app } })}
-                    className="flex w-full items-center p-4 gap-4 text-left hover:bg-gray-50"
-                    aria-label={`Review application from ${app.fullNames || "unknown applicant"}`}
-                  >
-                    {content}
-                  </button>
-                ) : (
-                  <div className="flex items-center p-4 gap-4">{content}</div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </div>
   );
 };
 

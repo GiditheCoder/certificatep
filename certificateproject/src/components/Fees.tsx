@@ -74,16 +74,16 @@ const feeSchema = z.object({
 const naira = new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 2 });
 
 const SummaryCard = ({ label, value }: { label: string; value: string }) => (
-  <div className="rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
-    <dt className="text-sm font-medium text-slate-600">{label}</dt>
-    <dd className="mt-1 text-lg font-semibold tabular-nums text-slate-900">{value}</dd>
+  <div className="rounded-2xl border border-gray-200/80 bg-white px-5 py-4 shadow-sm">
+    <dt className="text-sm font-medium text-gray-600">{label}</dt>
+    <dd className="mt-2 text-2xl font-semibold tracking-tight tabular-nums text-gray-900">{value}</dd>
   </div>
 );
 
 const RuleSummary = ({ title, rule }: { title: string; rule: FeeRule | undefined }) => (
-  <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-    <h2 className="border-b border-slate-100 bg-slate-50/70 px-5 py-3 text-base font-semibold text-slate-900">{title}</h2>
-    <dl className="divide-y divide-slate-100 px-5">
+  <section className="overflow-hidden rounded-2xl border border-gray-200/80 bg-white shadow-sm">
+    <h2 className="border-b border-gray-100 bg-gray-50/70 px-5 py-3 text-base font-semibold text-gray-900">{title}</h2>
+    <dl className="divide-y divide-gray-100 px-5">
       {[
         ["Percent", rule ? `${rule.percent}%` : "—"],
         ["Flat charge", rule ? naira.format(rule.flat) : "—"],
@@ -91,8 +91,8 @@ const RuleSummary = ({ title, rule }: { title: string; rule: FeeRule | undefined
         ["VAT", rule ? `${rule.vatPercent}%` : "—"],
       ].map(([label, value]) => (
         <div key={label} className="flex items-center justify-between gap-4 py-3">
-          <dt className="text-sm font-medium text-slate-600">{label}</dt>
-          <dd className="text-sm font-semibold tabular-nums text-slate-900">{value}</dd>
+          <dt className="text-sm font-medium text-gray-600">{label}</dt>
+          <dd className="text-sm font-semibold tabular-nums text-gray-900">{value}</dd>
         </div>
       ))}
     </dl>
@@ -110,7 +110,7 @@ interface NumberFieldProps {
 
 const NumberField = ({ id, label, value, error, placeholder, onChange }: NumberFieldProps) => (
   <div>
-    <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-slate-700">
+    <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-gray-700">
       {label}
     </label>
     <input
@@ -124,8 +124,8 @@ const NumberField = ({ id, label, value, error, placeholder, onChange }: NumberF
       onChange={(event) => onChange(event.target.value)}
       aria-invalid={Boolean(error) || undefined}
       aria-describedby={error ? `${id}-error` : undefined}
-      className={`w-full rounded-lg border bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:ring-2 ${
-        error ? "border-red-500 focus:ring-red-100" : "border-slate-300 focus:border-emerald-600 focus:ring-emerald-100"
+      className={`w-full rounded-lg border bg-white px-3 py-2.5 text-gray-900 outline-none transition focus:ring-2 ${
+        error ? "border-red-500 focus:ring-red-100" : "border-gray-300 focus:border-green-600 focus:ring-green-100"
       }`}
     />
     {error && (
@@ -187,15 +187,10 @@ const Fees = () => {
 
   return (
     <div className="w-full">
-      <header className="mb-6 border-b border-slate-200 pb-5">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700">Administration</p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">Fees</h1>
-        <p className="mt-1 text-sm text-slate-600">Review the current payment amounts and processing charges.</p>
-      </header>
 
       {fees.isLoading ? (
-        <div role="status" className="flex items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white px-6 py-12 text-sm text-slate-600">
-          <span aria-hidden="true" className="h-5 w-5 animate-spin rounded-full border-2 border-slate-200 border-t-emerald-700" />
+        <div role="status" className="flex items-center justify-center gap-3 rounded-2xl border border-gray-200/80 bg-white px-6 py-12 text-sm text-gray-600">
+          <span aria-hidden="true" className="h-5 w-5 animate-spin rounded-full border-2 border-gray-200 border-t-green-700" />
           Loading fee settings...
         </div>
       ) : fees.isError || !settings ? (
@@ -214,15 +209,15 @@ const Fees = () => {
             <RuleSummary title="Partner (bank transfer)" rule={settings.partner} />
           </div>
 
-          <form onSubmit={handleSubmit} className="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" noValidate>
+          <form onSubmit={handleSubmit} className="mt-6 rounded-2xl border border-gray-200/80 bg-white p-5 shadow-sm sm:p-6" noValidate>
             <div className="mb-5">
-              <h2 className="text-lg font-semibold text-slate-900">Update fees</h2>
-              <p className="mt-1 text-sm text-slate-600">Adjust the payment amounts and processing rules.</p>
+              <h2 className="text-lg font-semibold text-gray-900">Update fees</h2>
+              <p className="mt-1 text-sm text-gray-600">Adjust the payment amounts and processing rules.</p>
             </div>
 
             <div className="grid gap-5 lg:grid-cols-3">
               <fieldset className="space-y-4">
-                <legend className="mb-3 text-sm font-semibold text-slate-800">Certificate amounts (₦)</legend>
+                <legend className="mb-3 text-sm font-semibold text-gray-800">Certificate amounts (₦)</legend>
                 <NumberField id="fee-application" label="Application amount" value={form.applicationAmount} error={errors.applicationAmount} onChange={(value) => setTop("applicationAmount", value)} />
                 <NumberField id="fee-certificate" label="Certificate amount" value={form.certificateAmount} error={errors.certificateAmount} onChange={(value) => setTop("certificateAmount", value)} />
                 <NumberField id="fee-platform" label="Platform fee" value={form.platformFee} error={errors.platformFee} onChange={(value) => setTop("platformFee", value)} />
@@ -230,7 +225,7 @@ const Fees = () => {
 
               {(["flutterwave", "partner"] as const).map((provider) => (
                 <fieldset key={provider} className="space-y-4">
-                  <legend className="mb-3 text-sm font-semibold text-slate-800">
+                  <legend className="mb-3 text-sm font-semibold text-gray-800">
                     {provider === "flutterwave" ? "Flutterwave" : "Partner"}
                   </legend>
                   {RULE_FIELDS.map(({ key, label }) => {
@@ -255,18 +250,18 @@ const Fees = () => {
               <p
                 role={result.ok ? "status" : "alert"}
                 className={`mt-5 rounded-lg border px-4 py-3 text-sm ${
-                  result.ok ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-red-200 bg-red-50 text-red-700"
+                  result.ok ? "border-green-200 bg-green-50 text-green-800" : "border-red-200 bg-red-50 text-red-700"
                 }`}
               >
                 {result.text}
               </p>
             )}
 
-            <div className="mt-6 flex justify-end border-t border-slate-100 pt-5">
+            <div className="mt-6 flex justify-end border-t border-gray-100 pt-5">
               <button
                 type="submit"
                 disabled={updateFees.isPending}
-                className="rounded-lg bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded-lg bg-green-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {updateFees.isPending ? "Saving..." : "Save fee changes"}
               </button>

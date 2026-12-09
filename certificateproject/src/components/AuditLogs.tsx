@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from "react";
-import { Loader2 } from "lucide-react";
+import { ScrollText } from "lucide-react";
 import { useAuditLogs, type AuditLogParams } from "@/api/admin";
 import { getErrorMessage } from "@/lib/http";
 import { getRole } from "@/lib/session";
 import type { AuditLog } from "@/types/api";
+import { ALERT_ERROR, BUTTON_PRIMARY, BUTTON_SECONDARY, CARD, INPUT, LABEL, TABLE_HEAD } from "@/components/staff/styles";
+import { EmptyState, LoadingState } from "@/components/staff/ui";
 
 const PAGE_SIZES = [10, 20, 50, 100] as const;
 
@@ -54,22 +56,30 @@ const LogRow = ({ log }: { log: AuditLog }) => {
   const name = [log.admin?.firstName, log.admin?.lastName].filter(Boolean).join(" ");
   const roleAndLga = [log.admin?.role?.replace("_", " "), log.admin?.lga].filter(Boolean).join(" · ");
   return (
-    <tr className="align-top text-gray-700">
-      <td className="break-words px-3 py-3">
+    <tr className="align-top text-gray-700 transition-colors hover:bg-gray-50/60">
+      <td className="break-words px-4 py-3.5 text-gray-700">
         <div>{when.date}</div>
         {when.time && <div className="text-xs text-gray-500">{when.time}</div>}
       </td>
-      <td className="break-words px-3 py-3">
-        <div className="font-medium text-gray-900">{name || "—"}</div>
+      <td className="break-words px-4 py-3.5 text-gray-700">
+        <div className="font-medium capitalize text-gray-900">{name || "—"}</div>
         <div className="text-xs">{log.admin?.email || "—"}</div>
         {roleAndLga && <div className="text-xs capitalize text-gray-500">{roleAndLga}</div>}
       </td>
-      <td className="break-words px-3 py-3">{log.action ? formatAction(log.action) : "—"}</td>
-      <td className="break-words px-3 py-3">
+      <td className="break-words px-4 py-3.5 text-gray-700">
+        {log.action ? (
+          <span className="inline-flex rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-700 ring-1 ring-inset ring-green-600/15">
+            {formatAction(log.action)}
+          </span>
+        ) : (
+          "—"
+        )}
+      </td>
+      <td className="break-words px-4 py-3.5 text-gray-700">
         {log.targetType && <div className="font-medium">{log.targetType}</div>}
         <span className="text-xs">{log.targetId || "—"}</span>
       </td>
-      <td className="break-words px-3 py-3">
+      <td className="break-words px-4 py-3.5 text-gray-700">
         {details.length === 0 ? (
           "—"
         ) : (
@@ -83,8 +93,8 @@ const LogRow = ({ log }: { log: AuditLog }) => {
           </dl>
         )}
       </td>
-      <td className="break-words px-3 py-3">{log.ip || "—"}</td>
-      <td className="break-words px-3 py-3" title={log.userAgent}>
+      <td className="break-words px-4 py-3.5 text-gray-700">{log.ip || "—"}</td>
+      <td className="break-words px-4 py-3.5 text-gray-700" title={log.userAgent}>
         {deviceName(log.userAgent)}
       </td>
     </tr>
@@ -104,7 +114,7 @@ const AuditLogs = () => {
 
   if (!isSuperAdmin) {
     return (
-      <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+      <p role="alert" className={ALERT_ERROR}>
         Only super admins can view audit logs.
       </p>
     );
@@ -126,39 +136,32 @@ const AuditLogs = () => {
   const rows = logs.data?.data ?? [];
 
   return (
-    <section className="min-w-0 w-full space-y-5 pt-12 md:pt-0" aria-labelledby="audit-logs-title">
-      <header>
-        <h1 id="audit-logs-title" className="text-2xl font-bold text-gray-900">
-          Audit Logs
-        </h1>
-        <p className="mt-1 text-sm text-gray-600">Every sign-in, review and settings change made by officials.</p>
-      </header>
-
-      <form onSubmit={handleFilter} className="grid gap-3 rounded-lg border bg-gray-50 p-4 sm:grid-cols-2 lg:grid-cols-4" noValidate>
-        <label className="flex flex-col gap-1 text-sm font-medium text-gray-700">
+    <section className="min-w-0 w-full space-y-6" aria-label="Audit logs">
+      <form onSubmit={handleFilter} className={`${CARD} grid gap-4 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-4`} noValidate>
+        <label className={`${LABEL} mb-0 flex flex-col gap-1.5`}>
           From
           <input
             type="date"
             value={draft.startDate}
             onChange={(event) => setDraft((current) => ({ ...current, startDate: event.target.value }))}
-            className="rounded border border-gray-300 bg-white px-3 py-2"
+            className={INPUT}
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium text-gray-700">
+        <label className={`${LABEL} mb-0 flex flex-col gap-1.5`}>
           To
           <input
             type="date"
             value={draft.endDate}
             onChange={(event) => setDraft((current) => ({ ...current, endDate: event.target.value }))}
-            className="rounded border border-gray-300 bg-white px-3 py-2"
+            className={INPUT}
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium text-gray-700">
+        <label className={`${LABEL} mb-0 flex flex-col gap-1.5`}>
           Rows per page
           <select
             value={params.limit}
             onChange={(event) => setParams((current) => ({ ...current, limit: Number(event.target.value), page: 1 }))}
-            className="rounded border border-gray-300 bg-white px-3 py-2"
+            className={INPUT}
           >
             {PAGE_SIZES.map((size) => (
               <option key={size} value={size}>
@@ -170,7 +173,7 @@ const AuditLogs = () => {
         <button
           type="submit"
           disabled={logs.isFetching}
-          className="self-end rounded bg-green-700 px-4 py-2 font-semibold text-white hover:bg-green-800 disabled:opacity-60"
+          className={`${BUTTON_PRIMARY} self-end`}
         >
           Apply filters
         </button>
@@ -178,33 +181,35 @@ const AuditLogs = () => {
       </form>
 
       {logs.isError && (
-        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <p role="alert" className={ALERT_ERROR}>
           {getErrorMessage(logs.error, "Failed to load audit logs.")}
         </p>
       )}
 
       {logs.isLoading ? (
-        <p role="status" className="flex items-center justify-center gap-2 py-10 text-gray-600">
-          <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> Loading audit logs…
-        </p>
+        <div className={CARD}>
+          <LoadingState label="Loading audit logs…" />
+        </div>
       ) : rows.length === 0 && !logs.isError ? (
-        <p className="py-10 text-center text-gray-500">No audit logs found.</p>
+        <div className={CARD}>
+          <EmptyState icon={ScrollText} title="No audit logs found" description="Try a wider date range." />
+        </div>
       ) : (
         rows.length > 0 && (
-          <div className={`overflow-x-auto rounded-lg border bg-white ${logs.isFetching ? "opacity-60" : ""}`}>
+          <div className={`${CARD} overflow-x-auto ${logs.isFetching ? "opacity-60" : ""}`}>
             <table className="w-full min-w-[900px] table-fixed text-left text-sm">
-              <thead className="bg-gray-100 text-gray-700">
+              <thead className={TABLE_HEAD}>
                 <tr>
-                  <th scope="col" className="w-[14%] px-3 py-3 font-semibold">Date</th>
-                  <th scope="col" className="w-[18%] px-3 py-3 font-semibold">Admin</th>
-                  <th scope="col" className="w-[10%] px-3 py-3 font-semibold">Action</th>
-                  <th scope="col" className="w-[12%] px-3 py-3 font-semibold">Target</th>
-                  <th scope="col" className="w-[20%] px-3 py-3 font-semibold">Details</th>
-                  <th scope="col" className="w-[10%] px-3 py-3 font-semibold">IP</th>
-                  <th scope="col" className="w-[16%] px-3 py-3 font-semibold">Device</th>
+                  <th scope="col" className="w-[14%] px-4 py-3">Date</th>
+                  <th scope="col" className="w-[18%] px-4 py-3">Admin</th>
+                  <th scope="col" className="w-[10%] px-4 py-3">Action</th>
+                  <th scope="col" className="w-[12%] px-4 py-3">Target</th>
+                  <th scope="col" className="w-[20%] px-4 py-3">Details</th>
+                  <th scope="col" className="w-[10%] px-4 py-3">IP</th>
+                  <th scope="col" className="w-[16%] px-4 py-3">Device</th>
                 </tr>
               </thead>
-              <tbody className="divide-y">
+              <tbody className="divide-y divide-gray-100">
                 {rows.map((log) => (
                   <LogRow key={log._id} log={log} />
                 ))}
@@ -215,7 +220,7 @@ const AuditLogs = () => {
       )}
 
       <nav className="flex items-center justify-between text-sm" aria-label="Audit log pages">
-        <span className="text-gray-600">
+        <span className="text-gray-500">
           Page {page} of {pageCount} · {total.toLocaleString()} entries
         </span>
         <div className="flex gap-2">
@@ -223,7 +228,7 @@ const AuditLogs = () => {
             type="button"
             onClick={() => setParams((current) => ({ ...current, page: page - 1 }))}
             disabled={page <= 1 || logs.isFetching}
-            className="rounded border px-3 py-1.5 font-medium hover:bg-gray-50 disabled:opacity-50"
+            className={`${BUTTON_SECONDARY} px-3 py-1.5`}
           >
             Previous
           </button>
@@ -231,7 +236,7 @@ const AuditLogs = () => {
             type="button"
             onClick={() => setParams((current) => ({ ...current, page: page + 1 }))}
             disabled={page >= pageCount || logs.isFetching}
-            className="rounded border px-3 py-1.5 font-medium hover:bg-gray-50 disabled:opacity-50"
+            className={`${BUTTON_SECONDARY} px-3 py-1.5`}
           >
             Next
           </button>

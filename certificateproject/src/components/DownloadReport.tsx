@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Download, Loader2, Mail, X } from "lucide-react";
+import { Download, FileSpreadsheet, Loader2, Mail, X } from "lucide-react";
 import { z } from "zod";
 import { useDownloadApplicationReport } from "@/api/admin";
 import { useUser } from "@/context/userContext";
@@ -7,6 +7,19 @@ import { getErrorMessage } from "@/lib/http";
 import * as rules from "@/lib/validation";
 import LocationSelects from "@/components/admin/LocationSelects";
 import { DEFAULT_STATE } from "@/components/admin/locations";
+import {
+  ALERT_ERROR,
+  ALERT_SUCCESS,
+  BUTTON_PRIMARY,
+  BUTTON_SECONDARY,
+  CARD,
+  FIELD_ERROR,
+  INPUT,
+  LABEL,
+  MODAL_BACKDROP,
+  MODAL_PANEL,
+  inputClass,
+} from "@/components/staff/styles";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -26,7 +39,6 @@ const rangeSchema = z
 
 const emailSchema = z.object({ email: rules.email });
 
-const INPUT = "w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:border-green-600 focus:outline-none focus:ring-2 focus:ring-green-600/20";
 
 /** Emails a report of applications for a date range, state and (optionally) LGA. */
 const DownloadReport = () => {
@@ -76,101 +88,102 @@ const DownloadReport = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 sm:p-8 mt-4">
-      <div className="max-w-6xl mx-auto">
-        <div className="bg-white rounded-lg shadow-sm p-6 sm:p-8">
-          <h1 className="text-2xl font-semibold text-gray-800 mb-2">Download Report</h1>
-          <p className="mb-8 text-sm text-gray-600">The report is emailed to you as a spreadsheet.</p>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-            <LocationSelects
-              state={location.state}
-              lga={location.lga}
-              onChange={setLocation}
-              selectClassName={INPUT}
-              labelClassName="flex flex-col gap-2 text-sm font-medium text-gray-700"
-            />
-            {(["startDate", "endDate"] as const).map((field) => (
-              <div key={field}>
-                <label htmlFor={field} className="block text-sm font-medium text-gray-700 mb-2">
-                  {field === "startDate" ? "Start Date" : "End Date"}
-                </label>
-                <input
-                  id={field}
-                  type="date"
-                  max={today()}
-                  value={range[field]}
-                  onChange={(event) => {
-                    setRange((current) => ({ ...current, [field]: event.target.value }));
-                    setRangeErrors({});
-                  }}
-                  aria-invalid={Boolean(rangeErrors[field]) || undefined}
-                  className={`${INPUT} ${rangeErrors[field] ? "border-red-500" : ""}`}
-                />
-                {rangeErrors[field] && <p className="mt-1 text-xs text-red-600">{rangeErrors[field]}</p>}
-              </div>
-            ))}
+    <div className="max-w-3xl">
+      <section className={CARD}>
+        <header className="flex items-center gap-3 border-b border-gray-100 px-5 py-4 sm:px-6">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-50 text-green-600 ring-1 ring-inset ring-green-600/10">
+            <FileSpreadsheet className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div>
+            <h2 className="text-base font-semibold text-gray-900">Applications report</h2>
+            <p className="text-sm text-gray-500">The report is emailed to you as a spreadsheet.</p>
           </div>
+        </header>
 
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={openModal}
-              className="flex items-center gap-2 rounded-lg bg-green-700 px-6 py-2.5 font-medium text-white hover:bg-green-800"
-            >
-              <Download size={18} aria-hidden="true" />
-              Download
-            </button>
-          </div>
+        <div className="grid grid-cols-1 gap-5 p-5 sm:p-6 md:grid-cols-2">
+          <LocationSelects
+            state={location.state}
+            lga={location.lga}
+            onChange={setLocation}
+            selectClassName={INPUT}
+            labelClassName={`${LABEL} mb-0 flex flex-col gap-1.5`}
+          />
+          {(["startDate", "endDate"] as const).map((field) => (
+            <div key={field}>
+              <label htmlFor={field} className={LABEL}>
+                {field === "startDate" ? "Start date" : "End date"}
+              </label>
+              <input
+                id={field}
+                type="date"
+                max={today()}
+                value={range[field]}
+                onChange={(event) => {
+                  setRange((current) => ({ ...current, [field]: event.target.value }));
+                  setRangeErrors({});
+                }}
+                aria-invalid={Boolean(rangeErrors[field]) || undefined}
+                className={inputClass(Boolean(rangeErrors[field]))}
+              />
+              {rangeErrors[field] && <p className={FIELD_ERROR}>{rangeErrors[field]}</p>}
+            </div>
+          ))}
         </div>
-      </div>
+
+        <div className="flex justify-end border-t border-gray-100 px-5 py-4 sm:px-6">
+          <button type="button" onClick={openModal} className={BUTTON_PRIMARY}>
+            <Download size={16} aria-hidden="true" />
+            Get report
+          </button>
+        </div>
+      </section>
 
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onClick={closeModal}>
+        <div className={MODAL_BACKDROP} onClick={closeModal}>
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="report-dialog-title"
-            className="relative w-full max-w-md rounded-lg bg-white p-6 shadow-xl"
+            className={`${MODAL_PANEL} relative`}
             onClick={(event) => event.stopPropagation()}
           >
             <button
               type="button"
               onClick={closeModal}
               aria-label="Close"
-              className="absolute right-4 top-4 text-gray-400 hover:text-gray-600"
+              className="absolute right-4 top-4 rounded-lg p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
             >
-              <X size={24} />
+              <X size={20} />
             </button>
 
             <div className="mb-6">
-              <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mb-4">
-                <Mail className="text-green-700" size={24} aria-hidden="true" />
+              <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-green-50 text-green-600 ring-1 ring-inset ring-green-600/10">
+                <Mail size={20} aria-hidden="true" />
               </div>
-              <h2 id="report-dialog-title" className="text-xl font-semibold text-gray-800 mb-2">
+              <h2 id="report-dialog-title" className="text-lg font-semibold text-gray-900">
                 Email the report
               </h2>
-              <p className="text-gray-600 text-sm">
+              <p className="mt-1 text-sm text-gray-500">
                 {range.startDate} to {range.endDate} · {location.lga || `all LGAs in ${location.state}`}
               </p>
             </div>
 
             {sent ? (
               <div role="status" className="space-y-4">
-                <p className="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800">
+                <p className={ALERT_SUCCESS}>
                   Report request sent. Check {email.trim()} in a few minutes.
                 </p>
                 <button
                   type="button"
                   onClick={closeModal}
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2.5 font-medium text-gray-700 hover:bg-gray-50"
+                  className={`${BUTTON_SECONDARY} w-full`}
                 >
                   Done
                 </button>
               </div>
             ) : (
               <form onSubmit={handleSend} noValidate>
-                <label htmlFor="report-email" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="report-email" className={LABEL}>
                   Email Address
                 </label>
                 <input
@@ -185,11 +198,11 @@ const DownloadReport = () => {
                   placeholder="your.email@example.com"
                   disabled={report.isPending}
                   aria-invalid={Boolean(emailError) || undefined}
-                  className={`${INPUT} ${emailError ? "border-red-500" : ""}`}
+                  className={inputClass(Boolean(emailError))}
                 />
-                {emailError && <p className="mt-1 text-xs text-red-600">{emailError}</p>}
+                {emailError && <p className={FIELD_ERROR}>{emailError}</p>}
                 {report.isError && (
-                  <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                  <p role="alert" className={`${ALERT_ERROR} mt-4`}>
                     {getErrorMessage(report.error, "Could not request the report. Please try again.")}
                   </p>
                 )}
@@ -198,14 +211,14 @@ const DownloadReport = () => {
                     type="button"
                     onClick={closeModal}
                     disabled={report.isPending}
-                    className="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                    className={`${BUTTON_SECONDARY} flex-1`}
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={report.isPending}
-                    className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-green-700 px-4 py-2.5 font-medium text-white hover:bg-green-800 disabled:opacity-50"
+                    className={`${BUTTON_PRIMARY} flex-1`}
                   >
                     {report.isPending && <Loader2 size={18} className="animate-spin" aria-hidden="true" />}
                     {report.isPending ? "Sending..." : "Send report"}

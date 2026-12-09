@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { toast } from "react-toastify";
 import { z } from "zod";
-import StateLogo from "../images/owode.jpeg";
+import { Loader2, UserPlus } from "lucide-react";
+import { ALERT_SUCCESS, BUTTON_PRIMARY, CARD, FIELD_ERROR, LABEL, inputClass } from "@/components/staff/styles";
 import { useRegisterAdmin, type RegisterAdminInput } from "@/api/admin";
 import { useLgas } from "@/api/locations";
 import { useFormFields } from "@/hooks/useFormFields";
@@ -45,11 +46,6 @@ const TEXT_FIELDS: ReadonlyArray<{
   { name: "staffID", label: "Staff ID", placeholder: "e.g. OBO/1234" },
 ];
 
-const inputClass = (hasError: boolean) =>
-  `w-full rounded-md px-3 py-2 text-sm font-medium focus:outline-none focus:ring-1 border ${
-    hasError ? "border-red-500 focus:ring-red-500" : "border-gray-300 focus:ring-green-600"
-  }`;
-
 /** Super admins register an LGA official; the backend emails them their sign-in details. */
 const OfficialSignUp = () => {
   const register = useRegisterAdmin();
@@ -80,45 +76,47 @@ const OfficialSignUp = () => {
   };
 
   return (
-    <div className="flex min-h-screen justify-center items-center bg-white">
-      <div className="flex flex-col justify-center items-center w-full lg:w-1/2 px-8 sm:px-12 py-12">
-        <form onSubmit={handleSubmit} className="w-full max-w-md space-y-5" noValidate>
-          <div className="flex flex-col items-center mb-6">
-            <img src={StateLogo} alt="State Logo" className="w-14 h-14 mb-2" />
-            <h1 className="text-gray-800 font-semibold text-lg">Obafemi Owode Local Government</h1>
-            <p className="text-xs font-medium text-gray-500">Register a Local Government Official</p>
-          </div>
+    <form onSubmit={handleSubmit} className={`${CARD} max-w-3xl`} noValidate>
+      <header className="flex items-center gap-3 border-b border-gray-100 px-5 py-4 sm:px-6">
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-50 text-green-600 ring-1 ring-inset ring-green-600/10">
+          <UserPlus className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <div>
+          <h2 className="text-base font-semibold text-gray-900">Official's details</h2>
+          <p className="text-sm text-gray-500">All fields are required.</p>
+        </div>
+      </header>
 
-          {registeredEmail && (
-            <p className="rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800" role="status">
-              {registeredEmail} was registered. You can register another official below.
-            </p>
-          )}
+      <div className="space-y-5 p-5 sm:p-6">
+        {registeredEmail && (
+          <p className={ALERT_SUCCESS} role="status">
+            {registeredEmail} was registered. You can register another official below.
+          </p>
+        )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {TEXT_FIELDS.map((field) => (
-              <div key={field.name}>
-                <label htmlFor={`official-${field.name}`} className="block text-sm font-medium text-gray-700 mb-1">
-                  {field.label}
-                </label>
-                <input
-                  id={`official-${field.name}`}
-                  name={field.name}
-                  type={field.type ?? "text"}
-                  autoComplete={field.autoComplete}
-                  value={values[field.name]}
-                  onChange={handleChange}
-                  placeholder={field.placeholder}
-                  aria-invalid={Boolean(errors[field.name]) || undefined}
-                  className={inputClass(Boolean(errors[field.name]))}
-                />
-                {errors[field.name] && <p className="text-xs text-red-600 mt-1">{errors[field.name]}</p>}
-              </div>
-            ))}
-          </div>
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          {TEXT_FIELDS.map((field) => (
+            <div key={field.name}>
+              <label htmlFor={`official-${field.name}`} className={LABEL}>
+                {field.label}
+              </label>
+              <input
+                id={`official-${field.name}`}
+                name={field.name}
+                type={field.type ?? "text"}
+                autoComplete={field.autoComplete}
+                value={values[field.name]}
+                onChange={handleChange}
+                placeholder={field.placeholder}
+                aria-invalid={Boolean(errors[field.name]) || undefined}
+                className={inputClass(Boolean(errors[field.name]))}
+              />
+              {errors[field.name] && <p className={FIELD_ERROR}>{errors[field.name]}</p>}
+            </div>
+          ))}
 
-          <div>
-            <label htmlFor="official-lga" className="block text-sm font-medium text-gray-700 mb-1">
+          <div className="sm:col-span-2">
+            <label htmlFor="official-lga" className={LABEL}>
               LGA
             </label>
             <select
@@ -137,20 +135,19 @@ const OfficialSignUp = () => {
                 </option>
               ))}
             </select>
-            {lgas.isError && <p className="text-xs text-red-600 mt-1">Could not load the LGAs. Refresh to try again.</p>}
-            {errors.lga && <p className="text-xs text-red-600 mt-1">{errors.lga}</p>}
+            {lgas.isError && <p className={FIELD_ERROR}>Could not load the LGAs. Refresh to try again.</p>}
+            {errors.lga && <p className={FIELD_ERROR}>{errors.lga}</p>}
           </div>
-
-          <button
-            type="submit"
-            disabled={register.isPending}
-            className="w-full bg-[#11860F] text-white py-2 rounded-md font-semibold transition hover:bg-[#0c670b] disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            {register.isPending ? "Registering..." : "Register Official"}
-          </button>
-        </form>
+        </div>
       </div>
-    </div>
+
+      <div className="flex justify-end border-t border-gray-100 px-5 py-4 sm:px-6">
+        <button type="submit" disabled={register.isPending} className={BUTTON_PRIMARY}>
+          {register.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+          {register.isPending ? "Registering…" : "Register official"}
+        </button>
+      </div>
+    </form>
   );
 };
 

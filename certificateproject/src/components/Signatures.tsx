@@ -1,15 +1,29 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { toast } from "react-toastify";
 import { z } from "zod";
-import { Loader2, X } from "lucide-react";
-import StateLogo from "../images/owode.jpeg";
+import { ImagePlus, Loader2, PenLine, Trash2, UserRound, X } from "lucide-react";
 import { useDeleteSignatory, useRegisterSignatory, useSignatory, useUpdateSignatory } from "@/api/signatory";
 import { useUser } from "@/context/userContext";
 import { useObjectUrl } from "@/hooks/useObjectUrl";
 import { getErrorMessage } from "@/lib/http";
-import { getRole, homePathFor } from "@/lib/session";
 import * as rules from "@/lib/validation";
+import StaffLayout from "@/components/staff/StaffLayout";
+import {
+  ALERT_ERROR,
+  ALERT_WARNING,
+  BUTTON_DANGER,
+  BUTTON_DANGER_OUTLINE,
+  BUTTON_PRIMARY,
+  BUTTON_SECONDARY,
+  CARD,
+  FIELD_ERROR,
+  LABEL,
+  MODAL_BACKDROP,
+  MODAL_PANEL,
+  inputClass,
+} from "@/components/staff/styles";
+import { LoadingState } from "@/components/staff/ui";
 
 type SignatureField = "chairmanSignature" | "secretarySignature";
 const MAX_SIGNATURE_BYTES = 2 * 1024 * 1024;
@@ -44,35 +58,50 @@ const SignatureInput = ({ id, label, file, savedUrl, error, onChange }: Signatur
   };
 
   return (
-    <div className="flex flex-col">
-      <label htmlFor={id} className="font-medium">
-        {label}
-      </label>
-      <input
-        id={id}
-        ref={input}
-        type="file"
-        accept="image/*"
-        onChange={(event: ChangeEvent<HTMLInputElement>) => onChange(event.target.files?.[0] ?? null)}
-        aria-invalid={Boolean(error) || undefined}
-        className="border rounded-md p-2 mt-1 text-sm file:mr-3 file:rounded file:border-0 file:bg-green-600 file:px-3 file:py-1 file:text-white"
-      />
-      {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
-      {preview && (
-        <div className="relative mt-3 w-fit">
-          <img src={preview} alt={`${label} preview`} className="h-20 w-40 rounded border bg-white object-contain" />
-          {file && (
-            <button
-              type="button"
-              onClick={clear}
-              aria-label={`Remove new ${label.toLowerCase()}`}
-              className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-white"
-            >
-              <X className="h-3 w-3" />
-            </button>
-          )}
-          {!file && <p className="mt-1 text-xs text-gray-500">Saved signature. Choose a file to replace it.</p>}
-        </div>
+    <div>
+      <span className={LABEL}>{label}</span>
+      <div
+        className={`relative flex h-36 items-center justify-center rounded-xl border-2 border-dashed transition ${
+          error ? "border-red-300 bg-red-50/40" : "border-gray-200 bg-gray-50/60 hover:border-green-400 hover:bg-green-50/40"
+        }`}
+      >
+        {preview ? (
+          <img src={preview} alt={`${label} preview`} className="max-h-28 max-w-[85%] object-contain" />
+        ) : (
+          <span className="flex flex-col items-center gap-1.5 text-center text-sm text-gray-500">
+            <ImagePlus className="h-6 w-6 text-gray-400" aria-hidden="true" />
+            <span className="font-medium text-gray-700">Click to upload</span>
+            <span className="text-xs">PNG or JPG, up to 2 MB</span>
+          </span>
+        )}
+        <label htmlFor={id} className="absolute inset-0 cursor-pointer rounded-xl">
+          <span className="sr-only">Choose {label.toLowerCase()}</span>
+        </label>
+        <input
+          id={id}
+          ref={input}
+          type="file"
+          accept="image/*"
+          onChange={(event: ChangeEvent<HTMLInputElement>) => onChange(event.target.files?.[0] ?? null)}
+          aria-invalid={Boolean(error) || undefined}
+          className="sr-only"
+        />
+        {file && (
+          <button
+            type="button"
+            onClick={clear}
+            aria-label={`Remove new ${label.toLowerCase()}`}
+            className="absolute right-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-white text-gray-500 shadow ring-1 ring-gray-200 hover:text-red-600"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+      {error ? (
+        <p className={FIELD_ERROR}>{error}</p>
+      ) : (
+        preview &&
+        !file && <p className="mt-1.5 text-xs text-gray-500">Saved signature. Click the box to replace it.</p>
       )}
     </div>
   );
@@ -87,8 +116,6 @@ const Signatures = () => {
   const routeLga = (useLocation().state as { lga?: string } | null)?.lga;
   // Fall back to the official's own LGA so the page survives a refresh.
   const lga = routeLga ?? (user && "lga" in user ? String(user.lga ?? "") : "");
-  const role = getRole();
-  const home = role ? homePathFor(role) : "/officialscreen";
 
   const signatory = useSignatory(lga || undefined);
   const existing = signatory.data ?? null;
@@ -101,6 +128,7 @@ const Signatures = () => {
   const [names, setNames] = useState({ chairmanName: "", secretaryName: "" });
   const [files, setFiles] = useState<Record<SignatureField, File | null>>({ chairmanSignature: null, secretarySignature: null });
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   useEffect(() => {
     setNames({ chairmanName: existing?.chairmanName ?? "", secretaryName: existing?.secretaryName ?? "" });
@@ -147,11 +175,9 @@ const Signatures = () => {
   };
 
   const handleDelete = async () => {
-    if (!window.confirm(`Delete the signatory for ${lga}? Certificates will print without signatures until a new one is added.`)) {
-      return;
-    }
     try {
       await remove.mutateAsync(lga);
+      setConfirmingDelete(false);
       toast.success("Signatory deleted successfully!");
       setFiles({ chairmanSignature: null, secretarySignature: null });
     } catch (error) {
@@ -160,101 +186,116 @@ const Signatures = () => {
   };
 
   return (
-    <div className="min-h-screen bg-white px-4 sm:px-6 md:px-10 py-6 text-gray-900">
-      <header className="flex justify-between items-center border-b border-gray-200 pb-3 mb-6">
-        <div className="flex items-center space-x-2">
-          <img src={StateLogo} alt="State Logo" className="w-8 h-8 rounded-full" />
-          <span className="text-base sm:text-lg font-semibold text-gray-700">Obafemi Owode Local Government</span>
-        </div>
-        {user && (
-          <div className="hidden sm:block text-right text-sm">
-            <p className="font-semibold">{`${user.firstName ?? ""} ${user.lastName ?? ""}`}</p>
-            {"position" in user && <p className="text-gray-400 font-medium text-xs">{String(user.position ?? "")}</p>}
-          </div>
-        )}
-      </header>
-
-      <h1 className="text-2xl font-bold mb-1 text-gray-800">Signatures{lga ? ` — ${lga}` : ""}</h1>
-      <p className="mb-6 text-sm text-gray-500">These names and signatures are printed on every certificate issued for this LGA.</p>
-
+    <StaffLayout
+      title="Signatures"
+      description={`The names and signatures printed on every certificate issued${lga ? ` for ${lga}` : ""}.`}
+    >
       {!lga ? (
-        <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <p role="alert" className={ALERT_ERROR}>
           No LGA was selected. Open this page from your dashboard.
         </p>
       ) : signatory.isLoading ? (
-        <p role="status" className="flex items-center gap-2 text-sm text-gray-600">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Loading signatory...
-        </p>
+        <div className={CARD}>
+          <LoadingState label="Loading signatory…" />
+        </div>
       ) : signatory.isError ? (
-        <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <p role="alert" className={ALERT_ERROR}>
           {getErrorMessage(signatory.error, "Could not load the signatory. Please refresh the page.")}
         </p>
       ) : (
-        <form onSubmit={handleSubmit} className="max-w-3xl space-y-6" noValidate>
+        <form onSubmit={handleSubmit} className="space-y-6" noValidate>
           {!existing && (
-            <p className="rounded-md border border-yellow-200 bg-yellow-50 px-4 py-2 text-sm text-yellow-800">
-              No signatory is set up for this LGA yet. Add one below.
+            <p className={`${ALERT_WARNING} flex items-center gap-2`}>
+              <PenLine className="h-4 w-4 shrink-0" aria-hidden="true" />
+              No signatory is set up for {lga} yet. Add the chairman and secretary below.
             </p>
           )}
 
-          <div className="grid gap-6 sm:grid-cols-2">
-            {SIGNERS.map(({ name, title }) => (
-              <div key={name} className="flex flex-col">
-                <label htmlFor={name} className="font-medium">
-                  {title} Name
-                </label>
-                <input
-                  id={name}
-                  value={names[name]}
-                  onChange={(event) => {
-                    setNames((previous) => ({ ...previous, [name]: event.target.value }));
-                    setErrors((previous) => ({ ...previous, [name]: "" }));
-                  }}
-                  aria-invalid={Boolean(errors[name]) || undefined}
-                  className={`border rounded-md p-2 mt-1 ${errors[name] ? "border-red-500" : "border-gray-300"}`}
-                />
-                {errors[name] && <p className="mt-1 text-xs text-red-600">{errors[name]}</p>}
-              </div>
-            ))}
-            {SIGNERS.map(({ file, title }) => (
-              <SignatureInput
-                key={file}
-                id={file}
-                label={`${title} Signature`}
-                file={files[file]}
-                savedUrl={existing?.[file]}
-                error={errors[file]}
-                onChange={(next) => setFile(file, next)}
-              />
+          <div className="grid gap-6 md:grid-cols-2">
+            {SIGNERS.map(({ name, file, title }) => (
+              <section key={name} className={`${CARD} p-5 sm:p-6`}>
+                <div className="mb-5 flex items-center gap-3">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-50 text-green-600 ring-1 ring-inset ring-green-600/10">
+                    <UserRound className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h2 className="text-base font-semibold text-gray-900">{title}</h2>
+                    <p className="text-xs text-gray-500">Signs every certificate as {title.toLowerCase()}</p>
+                  </div>
+                </div>
+                <div className="space-y-5">
+                  <div>
+                    <label htmlFor={name} className={LABEL}>
+                      Full name
+                    </label>
+                    <input
+                      id={name}
+                      value={names[name]}
+                      onChange={(event) => {
+                        setNames((previous) => ({ ...previous, [name]: event.target.value }));
+                        setErrors((previous) => ({ ...previous, [name]: "" }));
+                      }}
+                      placeholder={`${title}'s full name`}
+                      aria-invalid={Boolean(errors[name]) || undefined}
+                      className={inputClass(Boolean(errors[name]))}
+                    />
+                    {errors[name] && <p className={FIELD_ERROR}>{errors[name]}</p>}
+                  </div>
+                  <SignatureInput
+                    id={file}
+                    label="Signature"
+                    file={files[file]}
+                    savedUrl={existing?.[file]}
+                    error={errors[file]}
+                    onChange={(next) => setFile(file, next)}
+                  />
+                </div>
+              </section>
             ))}
           </div>
 
-          <div className="flex flex-wrap gap-3">
-            <button
-              type="submit"
-              disabled={busy}
-              className="flex items-center rounded-md bg-green-700 px-5 py-2 font-semibold text-white hover:bg-green-800 disabled:opacity-60"
-            >
-              {(register.isPending || update.isPending) && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+          <div className={`${CARD} flex flex-col-reverse gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5`}>
+            {existing ? (
+              <button type="button" onClick={() => setConfirmingDelete(true)} disabled={busy} className={BUTTON_DANGER_OUTLINE}>
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+                Delete signatory
+              </button>
+            ) : (
+              <span />
+            )}
+            <button type="submit" disabled={busy} className={BUTTON_PRIMARY}>
+              {(register.isPending || update.isPending) && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
               {existing ? "Save changes" : "Create signatory"}
             </button>
-            {existing && (
-              <button
-                type="button"
-                onClick={handleDelete}
-                disabled={busy}
-                className="rounded-md border border-red-300 px-5 py-2 font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60"
-              >
-                {remove.isPending ? "Deleting..." : "Delete"}
-              </button>
-            )}
-            <Link to={home} className="rounded-md border border-gray-300 px-5 py-2 font-semibold text-gray-700 hover:bg-gray-50">
-              Back
-            </Link>
           </div>
         </form>
       )}
-    </div>
+
+      {confirmingDelete && (
+        <div className={MODAL_BACKDROP}>
+          <div role="dialog" aria-modal="true" aria-labelledby="delete-signatory-title" className={MODAL_PANEL}>
+            <span className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-red-50 text-red-600 ring-1 ring-inset ring-red-600/10">
+              <Trash2 className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <h2 id="delete-signatory-title" className="text-lg font-semibold text-gray-900">
+              Delete the signatory for {lga}?
+            </h2>
+            <p className="mt-1.5 text-sm text-gray-500">
+              Applications can't be approved until a new signatory is added.
+            </p>
+            <div className="mt-6 flex justify-end gap-3">
+              <button type="button" onClick={() => setConfirmingDelete(false)} disabled={remove.isPending} className={BUTTON_SECONDARY}>
+                Cancel
+              </button>
+              <button type="button" onClick={handleDelete} disabled={remove.isPending} className={BUTTON_DANGER}>
+                {remove.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </StaffLayout>
   );
 };
 

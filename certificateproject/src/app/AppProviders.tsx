@@ -12,7 +12,7 @@ const AppProviders = ({ children }: { children: ReactNode }) => (
     {/* The only toast container: one per page would show each toast twice. */}
     <Toaster />
     {/* Rendered only in development; the package ships a no-op in production builds. */}
-    <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-left" />
+    <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-right" />
   </QueryClientProvider>
 );
 
