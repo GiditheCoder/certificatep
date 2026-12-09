@@ -2,7 +2,7 @@ import { useState, type KeyboardEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
-import { CheckCircle2, FileText, ShieldCheck, XCircle } from "lucide-react";
+import { CheckCircle2, FileText, Pencil, ShieldCheck, XCircle } from "lucide-react";
 import box from "../images/box.png";
 import blob from "../images/blob.png";
 import Bg from "../images/Bg.png";
@@ -239,6 +239,16 @@ const Dashboard = () => {
                               )}
                             </div>
                           </div>
+                          {app.status === "rejected" && (
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/application?id=${encodeURIComponent(app._id)}`)}
+                              className="mt-3 sm:mt-0 self-start sm:self-center inline-flex items-center gap-2 rounded-lg border border-green-700 px-4 py-2 text-sm font-semibold text-green-800 transition-colors hover:bg-green-50"
+                            >
+                              <Pencil className="h-4 w-4" aria-hidden="true" />
+                              Update application
+                            </button>
+                          )}
                         </li>
                       );
                     })}

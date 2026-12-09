@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { ArrowLeft, FileText, Loader2, Pencil } from "lucide-react";
 import Bg from "../images/Bg.png";
-import { useApplication } from "@/api/applications";
+import { isEditableApplication, useApplication, useResubmitApplication } from "@/api/applications";
 import { getErrorMessage } from "@/lib/http";
 import ApplicantHeader from "@/components/layout/ApplicantHeader";
 import ApplicationSteps from "./application/ApplicationSteps";
@@ -67,12 +67,26 @@ const ApplicationReview = () => {
   const [paymentOpen, setPaymentOpen] = useState(false);
 
   const sections = useMemo(() => (application ? buildSections(application) : []), [application]);
-  const editable = application?.status === "pending_payment";
+  const resubmit = useResubmitApplication();
+  const editable = application ? isEditableApplication(application) : false;
+  /** A rejected application is already paid for: it goes back for review instead of to payment. */
+  const resubmitting = application?.status === "rejected";
   const editHref = `/application?id=${encodeURIComponent(id)}`;
 
   const handleContinue = () => {
     if (!declared) {
       toast.error("Please tick the declaration to continue.");
+      return;
+    }
+    if (resubmitting) {
+      resubmit.mutate(id, {
+        onSuccess: () => {
+          toast.success("Application resubmitted for review.");
+          navigate("/dashboard");
+        },
+        onError: (resubmitError) =>
+          toast.error(getErrorMessage(resubmitError, "Could not resubmit your application. Please try again.")),
+      });
       return;
     }
     setPaymentOpen(true);
@@ -120,9 +134,11 @@ const ApplicationReview = () => {
           <div className="mb-6 text-center">
             <h1 className="mb-2 text-2xl font-bold text-gray-900">Review your application</h1>
             <p className="text-sm font-medium text-gray-600">
-              {editable
-                ? "Your application has been saved. Check every detail, then confirm the declaration to pay."
-                : "This application has already been paid for."}
+              {resubmitting
+                ? "Your changes have been saved. Check every detail, then confirm the declaration to resubmit."
+                : editable
+                  ? "Your application has been saved. Check every detail, then confirm the declaration to pay."
+                  : "This application has already been paid for."}
             </p>
           </div>
 
@@ -199,10 +215,11 @@ const ApplicationReview = () => {
               <button
                 type="button"
                 onClick={handleContinue}
-                disabled={!declared}
+                disabled={!declared || resubmit.isPending}
                 className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg bg-green-700 py-3 font-semibold text-white transition-colors hover:bg-green-800 disabled:cursor-not-allowed disabled:bg-green-500"
               >
-                Continue to payment
+                {resubmit.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                {resubmitting ? "Resubmit for review" : "Continue to payment"}
               </button>
             </>
           ) : (
@@ -218,7 +235,7 @@ const ApplicationReview = () => {
       </div>
 
       <PaymentMethodModal
-        open={paymentOpen && editable}
+        open={paymentOpen && editable && !resubmitting}
         applicationId={id}
         onClose={() => setPaymentOpen(false)}
       />

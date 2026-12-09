@@ -6,6 +6,7 @@ import Bg from "../images/Bg.png";
 import {
   applicationsApi,
   findResumableApplication,
+  isEditableApplication,
   useCreateApplication,
   useRefreshApplications,
   useUpdateApplication,
@@ -72,6 +73,8 @@ const Application = () => {
   // Set once the backend has created the application; later saves become updates.
   const [applicationId, setApplicationId] = useState<string | null>(null);
   const [prefilling, setPrefilling] = useState(true);
+  /** Set when fixing a rejected application: the reviewer's reason, or "" if none was given. */
+  const [rejectionReason, setRejectionReason] = useState<string | null>(null);
   const savedSnapshot = useRef<string | null>(null);
   const loadedId = useRef<string | null>(null);
   const passportInput = useRef<HTMLInputElement>(null);
@@ -103,6 +106,7 @@ const Application = () => {
       setApplicationId(null);
       setValues(EMPTY_FORM);
       setSavedFiles(NO_SAVED_FILES);
+      setRejectionReason(null);
       setPrefilling(false);
       return undefined;
     }
@@ -120,7 +124,7 @@ const Application = () => {
           : findResumableApplication(await applicationsApi.listMine());
         if (!active || !app) return;
 
-        if (app.status !== "pending_payment") {
+        if (!isEditableApplication(app)) {
           toast.info("This application has already been paid for and can no longer be edited.");
           navigate("/dashboard", { replace: true });
           return;
@@ -132,6 +136,7 @@ const Application = () => {
         setApplicationId(app._id);
         setValues(formValues);
         setSavedFiles({ passport: app.passport || null, docFromCommunityHead: app.docFromCommunityHead || null });
+        setRejectionReason(app.status === "rejected" ? (app.rejectionReason ?? "") : null);
 
         if (!editId) {
           navigate(`/application?id=${encodeURIComponent(app._id)}`, { replace: true });
@@ -266,7 +271,17 @@ const Application = () => {
             </p>
           </div>
 
-          {applicationId && (
+          {rejectionReason !== null && (
+            <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+              <p className="font-semibold">This application was rejected.</p>
+              <p className="mt-1">{rejectionReason ? `Reason: ${rejectionReason}` : "No reason was given."}</p>
+              <p className="mt-1">
+                Correct your details, then save and resubmit it for review. You won&apos;t be charged again.
+              </p>
+            </div>
+          )}
+
+          {applicationId && rejectionReason === null && (
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-blue-200 bg-blue-50 px-4 py-2 text-sm text-blue-800">
               <span>You are editing your saved application.</span>
               <Link to="/application?new=1" className="font-semibold underline hover:text-blue-950">
