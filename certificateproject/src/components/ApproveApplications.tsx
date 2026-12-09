@@ -66,7 +66,10 @@ const ApproveApplications = () => {
 
   if (!id) return <Navigate to="/officialscreen" replace />;
 
-  const canReview = signature.state === "ready" && application?.status === "pending" && !review.isPending;
+  // Pending applications can be approved or rejected; a rejected one can still be approved.
+  const reviewable = application?.status === "pending" || application?.status === "rejected";
+  const wasRejected = application?.status === "rejected";
+  const canReview = signature.state === "ready" && reviewable && !review.isPending;
 
   const submitReview = async (approve: boolean, rejectionReason = "") => {
     try {
@@ -82,7 +85,10 @@ const ApproveApplications = () => {
 
   const handleApprove = () => {
     if (!application) return;
-    if (!window.confirm(`Approve the application from ${application.fullNames}? A certificate will be issued.`)) return;
+    const question = wasRejected
+      ? `Approve the previously rejected application from ${application.fullNames}? A certificate will be issued.`
+      : `Approve the application from ${application.fullNames}? A certificate will be issued.`;
+    if (!window.confirm(question)) return;
     void submitReview(true);
   };
 
@@ -143,12 +149,12 @@ const ApproveApplications = () => {
               <p className="text-sm text-gray-500 font-medium">Review and take action</p>
             </div>
 
-            {application.status === "pending" && signature.state === "loading" && (
+            {reviewable && signature.state === "loading" && (
               <p role="status" className="mb-6 text-sm text-gray-600">
                 Checking your LGA signature...
               </p>
             )}
-            {application.status === "pending" && signature.state === "missing" && (
+            {reviewable && signature.state === "missing" && (
               <div role="alert" className="mb-6 rounded-md bg-amber-50 p-3 text-sm text-amber-800">
                 Upload your LGA's signatures before you can approve or reject applications.{" "}
                 {lga && (
@@ -158,7 +164,7 @@ const ApproveApplications = () => {
                 )}
               </div>
             )}
-            {application.status === "pending" && signature.state === "error" && (
+            {reviewable && signature.state === "error" && (
               <div role="alert" className="mb-6 rounded-md bg-red-50 p-3 text-sm text-red-700">
                 Unable to check your LGA signature, so approval and rejection are unavailable.{" "}
                 <button type="button" onClick={signature.retry} className="font-semibold underline">
@@ -218,29 +224,40 @@ const ApproveApplications = () => {
               </p>
             )}
 
-            {application.status === "pending" ? (
-              <div className="flex flex-col sm:flex-row gap-3">
-                <button
-                  type="button"
-                  onClick={handleApprove}
-                  disabled={!canReview}
-                  className="flex items-center justify-center gap-2 rounded-md bg-green-700 px-6 py-2.5 font-semibold text-white hover:bg-green-800 disabled:opacity-50"
-                >
-                  {review.isPending && !rejecting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                  Approve
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setRejecting(true);
-                    setReason("");
-                    setReasonError("");
-                  }}
-                  disabled={!canReview}
-                  className="rounded-md border border-red-300 px-6 py-2.5 font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
-                >
-                  Reject
-                </button>
+            {reviewable ? (
+              <div className="flex flex-col gap-3">
+                {wasRejected && (
+                  <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">
+                    This application was rejected
+                    {application.rejectionReason ? ` (reason: ${application.rejectionReason})` : ""}. You can still
+                    approve it.
+                  </p>
+                )}
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <button
+                    type="button"
+                    onClick={handleApprove}
+                    disabled={!canReview}
+                    className="flex items-center justify-center gap-2 rounded-md bg-green-700 px-6 py-2.5 font-semibold text-white hover:bg-green-800 disabled:opacity-50"
+                  >
+                    {review.isPending && !rejecting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                    Approve
+                  </button>
+                  {!wasRejected && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRejecting(true);
+                        setReason("");
+                        setReasonError("");
+                      }}
+                      disabled={!canReview}
+                      className="rounded-md border border-red-300 px-6 py-2.5 font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                    >
+                      Reject
+                    </button>
+                  )}
+                </div>
               </div>
             ) : (
               <p className="rounded-md bg-gray-50 p-3 text-sm text-gray-600">

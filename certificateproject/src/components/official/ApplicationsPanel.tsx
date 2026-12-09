@@ -222,7 +222,7 @@ const ApplicationsPanel = () => {
             );
             return (
               <li key={app._id}>
-                {app.reviewStatus === "pending" ? (
+                {app.reviewStatus === "pending" || app.reviewStatus === "rejected" ? (
                   <button
                     type="button"
                     onClick={() => navigate(`/approveapplications?id=${encodeURIComponent(app._id)}`, { state: { application: app } })}
