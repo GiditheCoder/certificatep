@@ -53,8 +53,8 @@ export const authApi = {
   },
 
   verifyEmail: (input: { email: string; otp: string }) => unwrap<unknown>(http.post("/auth/email/verify", input)),
-  requestEmailVerification: () =>
-    unwrap<{ userId: string; email: string }>(http.post("/auth/email/request-verification")),
+  requestEmailVerification: (input?: { email: string }) =>
+    unwrap<{ userId: string; email: string }>(http.post("/auth/email/request-verification", input)),
 
   verifyPhone: (input: { otp: string }) => unwrap<unknown>(http.post("/auth/phone/verify", input)),
   requestPhoneVerification: () => unwrap<unknown>(http.post("/auth/phone/request-verification")),
@@ -70,7 +70,8 @@ export const authApi = {
 export const useSignup = () => useMutation({ mutationFn: authApi.signup });
 export const useLogin = () => useMutation({ mutationFn: authApi.login });
 export const useVerifyEmail = () => useMutation({ mutationFn: authApi.verifyEmail });
-export const useRequestEmailVerification = () => useMutation({ mutationFn: authApi.requestEmailVerification });
+export const useRequestEmailVerification = () =>
+  useMutation({ mutationFn: (input: { email: string } | undefined) => authApi.requestEmailVerification(input) });
 export const useVerifyPhone = () => useMutation({ mutationFn: authApi.verifyPhone });
 export const useRequestPhoneVerification = () => useMutation({ mutationFn: authApi.requestPhoneVerification });
 export const useForgotPassword = () => useMutation({ mutationFn: authApi.forgotPassword });

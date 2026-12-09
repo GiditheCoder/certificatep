@@ -19,7 +19,7 @@ import pendingLogo from "../images/pending.png";
 import download from "../images/download.png";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import { UserContext } from "../context/UserContext";
+import { UserContext } from "@/context/userContext";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "@/config/env";
