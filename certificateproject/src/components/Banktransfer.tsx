@@ -195,14 +195,11 @@ const Banktransfer = () => {
             </div>
           )}
           <div className="rounded-lg bg-white/70 p-3 ring-1 ring-inset ring-green-200">
-            <dt className="mb-1 text-gray-600">
-              {isVerificationRequest ? "Amount (verification code)" : "Amount (certificate)"}
-            </dt>
+            <dt className="mb-1 text-gray-600">Amount</dt>
             <dd className="flex items-center justify-center gap-2 sm:justify-start">
               <span className="text-2xl font-bold tracking-wide">{naira.format(amount)}</span>
               <CopyButton value={String(amount)} label="Amount" />
             </dd>
-            <p className="mt-1 text-xs text-gray-500">Transfer this exact amount.</p>
           </div>
           <div>
             <dt className="mb-1 text-gray-600">Account name</dt>
