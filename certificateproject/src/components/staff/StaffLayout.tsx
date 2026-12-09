@@ -174,7 +174,7 @@ const StaffLayout = ({ title, description, actions, back, children, width = "wid
                       state={item.state}
                       onClick={() => setSheetOpen(false)}
                       aria-current={active ? "page" : undefined}
-                      className={`flex h-full flex-col items-center gap-2 rounded-2xl px-2 py-3.5 text-center text-xs font-medium transition ${
+                      className={`flex h-full flex-col items-center gap-2 rounded-2xl px-2 py-3.5 text-center text-xs font-medium transition outline-none ${
                         active
                           ? "bg-green-600 text-white shadow-md shadow-green-600/25"
                           : "bg-white/70 text-gray-700 ring-1 ring-gray-900/5 hover:bg-white"
