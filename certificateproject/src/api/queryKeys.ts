@@ -38,7 +38,4 @@ export const queryKeys = {
     states: ["locations", "states"] as const,
     lgas: (state: string) => ["locations", "lgas", state] as const,
   },
-  partner: {
-    transaction: (sourceId: string, source: string) => ["partner", "transaction", source, sourceId] as const,
-  },
 } as const;

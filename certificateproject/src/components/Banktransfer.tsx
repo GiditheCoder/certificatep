@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { ArrowLeft, CheckCircle2, Clock3, Landmark, Loader2 } from "lucide-react";
-import { isTransactionComplete, usePartnerTransaction, type TransactionSource } from "@/api/partner";
+import { useCheckPartnerTransaction, type TransactionSource } from "@/api/partner";
+import { getErrorMessage } from "@/lib/http";
 import { formatCountdown } from "@/hooks/useCountdown";
 import { isAuthenticated } from "@/lib/session";
 
@@ -45,8 +46,8 @@ const secondsUntil = (timestamp: number | null) =>
   timestamp === null ? null : Math.max(0, Math.floor((timestamp - Date.now()) / 1000));
 
 /**
- * Shows the temporary account to pay into and confirms the transfer by polling
- * GET /partner/transaction/:sourceId until it completes.
+ * Shows the temporary account to pay into. When the applicant says they have paid,
+ * POST /partner/transaction/:sourceId checks whether the transfer arrived.
  */
 const Banktransfer = () => {
   const navigate = useNavigate();
@@ -66,19 +67,8 @@ const Banktransfer = () => {
     return () => window.clearInterval(timer);
   }, [expiry]);
 
-  const transaction = usePartnerTransaction(sourceId, source, {
-    enabled: isAuthenticated() && !expired,
-  });
-  const paid = isTransactionComplete(transaction.data);
-
-  useEffect(() => {
-    if (!paid) return;
-    toast.success(
-      isVerificationRequest
-        ? "Transfer confirmed. Your verification code is on its way to your email."
-        : "Transfer confirmed. Your application will now proceed to review."
-    );
-  }, [paid, isVerificationRequest]);
+  const transaction = useCheckPartnerTransaction();
+  const paid = transaction.data?.complete === true;
 
   const handleCheckNow = async () => {
     if (!sourceId) {
@@ -89,8 +79,20 @@ const Banktransfer = () => {
       toast.error("Please log in to check the transaction for your account.");
       return;
     }
-    const result = await transaction.refetch();
-    if (!isTransactionComplete(result.data)) toast.error("Transfer not complete yet. It can take a few minutes.");
+    try {
+      const result = await transaction.mutateAsync({ sourceId, source });
+      if (result.complete) {
+        toast.success(
+          isVerificationRequest
+            ? "Transfer confirmed. Your verification code is on its way to your email."
+            : "Transfer confirmed. Your application will now proceed to review."
+        );
+      } else {
+        toast.error("Transfer not complete yet. It can take a few minutes, so try again shortly.");
+      }
+    } catch (error) {
+      toast.error(getErrorMessage(error, "We couldn't check your payment status. Please try again."));
+    }
   };
 
   if (!transferDetails?.accountName || !transferDetails.accountNumber) {
@@ -173,7 +175,7 @@ const Banktransfer = () => {
               ? "This temporary account has expired."
               : isVerificationRequest
                 ? "Your verification code will be sent to your email after your transfer is confirmed. Complete the transfer before the account expires."
-                : "Complete your transfer before the account expires. We check for it automatically."}
+                : "Complete your transfer before the account expires, then confirm it below."}
         </p>
 
         {!paid && !expired && (
@@ -183,11 +185,11 @@ const Banktransfer = () => {
               <button
                 type="button"
                 onClick={handleCheckNow}
-                disabled={transaction.isFetching}
+                disabled={transaction.isPending}
                 className="flex w-full items-center justify-center gap-2 rounded-lg bg-green-700 px-5 py-3 font-semibold text-white transition-colors hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {transaction.isFetching && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                {transaction.isFetching ? "Checking payment..." : "Yes, I have"}
+                {transaction.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                {transaction.isPending ? "Checking payment..." : "Yes, I have"}
               </button>
               <button
                 type="button"
