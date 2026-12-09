@@ -60,7 +60,7 @@ const ChangePassword = ({ audience = "applicant" }: { audience?: Audience }) => 
 
   return (
     <div
-      className="min-h-screen flex items-center justify-center bg-cover bg-center px-4 sm:px-6"
+      className="min-h-screen flex items-center justify-center bg-cover bg-center bg-fixed px-4 sm:px-6"
       style={{ backgroundImage: `url(${Bg})` }}
     >
       <div className="bg-white shadow-md rounded-md p-6 w-full max-w-md">

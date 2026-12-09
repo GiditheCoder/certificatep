@@ -39,7 +39,7 @@ const ApplicantHeader = () => {
   );
 
   return (
-    <header className="flex items-center justify-between px-6 sm:px-8 py-4 bg-white shadow-sm relative">
+    <header className="sticky top-0 z-40 flex items-center justify-between px-6 sm:px-8 py-4 bg-white shadow-sm">
       <Link to="/dashboard" className="flex items-center gap-3">
         <img src={StateLogo} alt="State Logo" className="w-10 h-10" />
         <span className="text-base sm:text-lg font-semibold text-[#475467]">Obafemi Owode Local Government</span>

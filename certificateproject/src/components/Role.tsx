@@ -7,7 +7,7 @@ const BUTTON_BASE =
 /** Chooses which sign-in page to use: staff ("official") or applicant. */
 const Role = () => (
   <main
-    className="min-h-screen flex items-center justify-center bg-cover bg-center px-4 sm:px-6"
+    className="min-h-screen flex items-center justify-center bg-cover bg-center bg-fixed px-4 sm:px-6"
     style={{ backgroundImage: `url(${Bg})` }}
   >
     <div className="text-center flex flex-col items-center w-full max-w-sm sm:max-w-md lg:max-w-lg py-8">
