@@ -14,6 +14,7 @@ import { useUser } from "@/context/userContext";
 import { useObjectUrl } from "@/hooks/useObjectUrl";
 import { getErrorMessage } from "@/lib/http";
 import ApplicantHeader from "@/components/layout/ApplicantHeader";
+import DateOfBirthInput from "@/components/ui/DateOfBirthInput";
 import ApplicationSteps from "./application/ApplicationSteps";
 import { useFaceDetection } from "./application/useFaceDetection";
 import {
@@ -307,20 +308,16 @@ const Application = () => {
             </div>
 
             <div>
-              <label htmlFor="dateOfBirth" className="block text-sm font-medium text-gray-700 mb-1">
+              <label id="dateOfBirth-label" htmlFor="dateOfBirth" className="block text-sm font-medium text-gray-700 mb-1">
                 Date of Birth <span className="text-red-500">*</span>
               </label>
-              <input
+              <DateOfBirthInput
                 id="dateOfBirth"
-                type="date"
-                name="dateOfBirth"
-                autoComplete="bday"
-                max={new Date().toISOString().slice(0, 10)}
+                labelledBy="dateOfBirth-label"
                 value={values.dateOfBirth}
-                onChange={handleTextChange}
-                aria-invalid={Boolean(errors.dateOfBirth) || undefined}
-                aria-describedby={describedBy("dateOfBirth")}
-                className={inputClass(Boolean(errors.dateOfBirth))}
+                onChange={(value) => setField("dateOfBirth", value)}
+                invalid={Boolean(errors.dateOfBirth)}
+                describedBy={describedBy("dateOfBirth")}
               />
               <FieldError id="dateOfBirth-error" message={errors.dateOfBirth} />
             </div>
