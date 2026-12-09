@@ -5,7 +5,9 @@ import Bg from "../images/Bg.png";
 import { useChangePassword, type ChangePasswordInput } from "@/api/auth";
 import { useFormFields } from "@/hooks/useFormFields";
 import { getErrorMessage } from "@/lib/http";
+import { isStrongPassword } from "@/lib/validation";
 import PasswordInput from "@/components/ui/PasswordInput";
+import PasswordRules from "@/components/ui/PasswordRules";
 import Toaster from "@/components/ui/Toaster";
 
 const INITIAL: ChangePasswordInput = { oldPassword: "", newPassword: "", confirmNewPassword: "" };
@@ -27,9 +29,11 @@ const ChangePassword = () => {
       oldPassword: values.oldPassword.trim() ? "" : "Old password is required.",
       newPassword: !values.newPassword.trim()
         ? "New password is required."
-        : values.newPassword.length < 8
-          ? "Password must be at least 8 characters."
-          : "",
+        : !isStrongPassword(values.newPassword)
+          ? "Use 8+ characters with a letter, a number and a special character, and no spaces."
+          : values.newPassword === values.oldPassword
+            ? "Choose a password different from your old one."
+            : "",
       confirmNewPassword: !values.confirmNewPassword.trim()
         ? "Please confirm your new password."
         : values.newPassword !== values.confirmNewPassword
@@ -79,6 +83,7 @@ const ChangePassword = () => {
                 toggleClassName="absolute inset-y-0 right-3 flex items-center text-gray-500 hover:text-green-600"
               />
               {errors[name] && <p className="text-xs text-red-600 mt-1">{errors[name]}</p>}
+              {name === "newPassword" && <PasswordRules value={values.newPassword} />}
             </div>
           ))}
 

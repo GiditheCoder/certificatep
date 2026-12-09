@@ -4,6 +4,7 @@ import { toast } from "react-toastify";
 import { useRequestEmailVerification, useResendOtp } from "@/api/auth";
 import { useUser } from "@/context/userContext";
 import { getErrorMessage } from "@/lib/http";
+import { maskEmail } from "@/lib/maskEmail";
 import VerifyEmailCodeForm from "@/components/auth/VerifyEmailCodeForm";
 import Toaster from "@/components/ui/Toaster";
 
@@ -54,7 +55,7 @@ const RequestEmailVerification = () => {
             <h2 className="text-lg font-semibold text-gray-800 mb-4">Request Email Verification</h2>
             <form onSubmit={handleRequest} className="space-y-6">
               <p className="w-full p-3 border font-bold border-gray-300 rounded-md bg-gray-100 text-gray-700">
-                {email || "Loading user email..."}
+                {email ? maskEmail(email) : "Loading user email..."}
               </p>
               <button
                 type="submit"
@@ -69,7 +70,7 @@ const RequestEmailVerification = () => {
           <>
             <h2 className="text-lg font-semibold text-gray-800 mb-2">Verify Your Email</h2>
             <p className="text-sm font-medium text-gray-500 mb-6">
-              An OTP has been sent to <strong>{email}</strong> (valid for 10 minutes)
+              An OTP has been sent to <strong>{maskEmail(email)}</strong> (valid for 10 minutes)
             </p>
             <VerifyEmailCodeForm email={email} onVerified={handleVerified} onResend={handleResend} />
           </>

@@ -3,10 +3,14 @@ import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import StateLogo from "../images/owode.jpeg";
 import Bg from "../images/Bg.png";
+import { z } from "zod";
 import { useSignup, type SignupInput } from "@/api/auth";
 import { useFormFields } from "@/hooks/useFormFields";
 import { getErrorMessage } from "@/lib/http";
+import { rememberPendingSignup } from "@/lib/pendingSignup";
+import * as rules from "@/lib/validation";
 import PasswordInput from "@/components/ui/PasswordInput";
+import PasswordRules from "@/components/ui/PasswordRules";
 import Toaster from "@/components/ui/Toaster";
 
 const INITIAL: Required<SignupInput> = {
@@ -19,9 +23,21 @@ const INITIAL: Required<SignupInput> = {
   confirmPassword: "",
 };
 
+const schema = z
+  .object({
+    firstName: rules.personName("First name"),
+    middleName: z.union([z.literal(""), rules.personName("Middle name")]),
+    lastName: rules.personName("Last name"),
+    email: rules.email,
+    phone: rules.phone,
+    password: rules.strongPassword,
+    confirmPassword: z.string().min(1, "Please confirm your password."),
+  })
+  .superRefine(rules.matchPasswords("password", "confirmPassword"));
+
 const NAME_FIELDS = [
   { name: "firstName", label: "First Name", placeholder: "John" },
-  { name: "middleName", label: "Middle Name", placeholder: "Michael" },
+  { name: "middleName", label: "Middle Name (optional)", placeholder: "Michael" },
   { name: "lastName", label: "Last Name", placeholder: "Doe" },
 ] as const;
 
@@ -41,23 +57,22 @@ const SignUp = () => {
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setMessage("");
-    const required = (key: keyof typeof INITIAL) => (values[key].trim() ? "" : "Required");
-    const valid = validate({
-      firstName: required("firstName"),
-      middleName: required("middleName"),
-      lastName: required("lastName"),
-      email: required("email"),
-      phone: required("phone"),
-      password: required("password"),
-      confirmPassword:
-        required("confirmPassword") || (values.password !== values.confirmPassword ? "Passwords do not match" : ""),
-    });
+    const valid = validate(rules.fieldErrors(schema, values));
     if (!valid) return;
 
     try {
-      await signup.mutateAsync(values);
-      toast.success("Email registered successfully! Please verify your email.", { autoClose: 4000 });
-      setTimeout(() => navigate("/verify-email", { state: { email: values.email } }), 1500);
+      const email = values.email.trim();
+      await signup.mutateAsync({
+        ...values,
+        firstName: values.firstName.trim(),
+        middleName: values.middleName.trim(),
+        lastName: values.lastName.trim(),
+        email,
+        phone: rules.toLocalPhone(values.phone),
+      });
+      rememberPendingSignup(email, values.password);
+      toast.success("Account created! Enter the code we emailed you.", { autoClose: 3000 });
+      navigate("/verify-email", { state: { email } });
     } catch (error) {
       const text = getErrorMessage(error, "Something went wrong. Please try again.");
       toast.error(text, { autoClose: 4000 });
@@ -118,7 +133,7 @@ const SignUp = () => {
 
           <div>
             <label htmlFor="phone" className="block text-sm font-medium text-gray-700 mb-1">
-              Phone Number i.e 08123456789
+              Phone Number (e.g. 08123456789)
             </label>
             <input
               id="phone"
@@ -150,6 +165,7 @@ const SignUp = () => {
                 toggleClassName={EYE_TOGGLE}
               />
               {errors.password && <p className="text-xs text-red-600 mt-1">{errors.password}</p>}
+              <PasswordRules value={values.password} />
             </div>
 
             <div>

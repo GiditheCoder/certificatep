@@ -5,6 +5,7 @@ import { ShieldCheck } from "lucide-react";
 import { useRequestVerificationCode } from "@/api/certificates";
 import { useUser } from "@/context/userContext";
 import { getErrorMessage } from "@/lib/http";
+import { email as emailRule } from "@/lib/validation";
 import Toaster from "@/components/ui/Toaster";
 import type { TransferAccount } from "@/types/api";
 
@@ -34,13 +35,14 @@ const CertificateRequest = () => {
       toast.error("Missing certificate ID — please go back and try again.");
       return;
     }
-    if (!email.trim()) {
-      toast.error("Please enter your email to receive the verification code.");
+    const checkedEmail = emailRule.safeParse(email);
+    if (!checkedEmail.success) {
+      toast.error(checkedEmail.error.issues[0]?.message ?? "Enter a valid email address.");
       return;
     }
 
     try {
-      const data = await requestCode.mutateAsync({ certificateId, email, transfer: method === "transfer" });
+      const data = await requestCode.mutateAsync({ certificateId, email: checkedEmail.data, transfer: method === "transfer" });
 
       if (method === "transfer") {
         const raw = data.paymentData as (TransferAccount & { data?: TransferAccount }) | undefined;

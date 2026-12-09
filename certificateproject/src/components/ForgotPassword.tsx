@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import Bg from "../images/Bg.png";
 import { useForgotPassword } from "@/api/auth";
 import { ApiError } from "@/lib/http";
+import { email as emailRule } from "@/lib/validation";
 
 const ForgotPassword = () => {
   const navigate = useNavigate();
@@ -18,15 +19,16 @@ const ForgotPassword = () => {
     event.preventDefault();
     setMessage(null);
     setEmailError("");
-    if (!email.trim()) {
-      setEmailError("Email is required.");
+    const checked = emailRule.safeParse(email);
+    if (!checked.success) {
+      setEmailError(checked.error.issues[0]?.message ?? "Enter a valid email address.");
       return;
     }
 
     try {
-      await forgotPassword.mutateAsync({ email });
+      await forgotPassword.mutateAsync({ email: checked.data });
       setMessage({ type: "success", text: "Password reset code sent to your email." });
-      setTimeout(() => navigate("/resetpassword", { state: { email } }), 1000);
+      setTimeout(() => navigate("/resetpassword", { state: { email: checked.data } }), 1000);
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) setEmailError("Email not registered.");
       else setMessage({ type: "error", text: "Error sending reset code. Please try again." });

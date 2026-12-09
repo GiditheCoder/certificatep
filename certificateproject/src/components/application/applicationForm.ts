@@ -1,3 +1,5 @@
+import { z } from "zod";
+import * as rules from "@/lib/validation";
 import type { Application, ApplicationInput } from "@/types/api";
 
 /** Text fields of the application form. */
@@ -99,7 +101,13 @@ export const applicationToForm = (app: Application): ApplicationFormValues => ({
   nin: app.nin ?? "",
 });
 
-export const toApplicationInput = (values: ApplicationFormValues): ApplicationInput => values;
+/** What is sent to the backend: text trimmed, phone in the local 080… form. */
+export const toApplicationInput = (values: ApplicationFormValues): ApplicationInput => {
+  const trimmed = Object.fromEntries(
+    Object.entries(values).map(([key, value]) => [key, typeof value === "string" ? value.trim() : value])
+  ) as unknown as ApplicationFormValues;
+  return { ...trimmed, communityHeadContact: rules.toLocalPhone(trimmed.communityHeadContact) };
+};
 
 /** Comparable fingerprint of the form, used to skip no-op updates. */
 export const snapshotOf = (values: ApplicationFormValues): string =>
@@ -110,31 +118,30 @@ export const snapshotOf = (values: ApplicationFormValues): string =>
     ])
   );
 
-export const validateApplication = (values: ApplicationFormValues, saved: SavedFiles): FormErrors => {
-  const errors: FormErrors = {};
-  const required: Array<keyof ApplicationTextFields> = [
-    "fullNames",
-    "dateOfBirth",
-    "fatherNames",
-    "motherNames",
-    "nativeTown",
-    "nativePoliticalWard",
-    "nativePollingUnit",
-    "village",
-    "communityHead",
-    "communityHeadContact",
-    "currentAddress",
-  ];
-  required.forEach((field) => {
-    if (!values[field].trim()) errors[field] = "Required";
-  });
+const textSchema = z.object({
+  fullNames: rules.fullName("Full name"),
+  dateOfBirth: z
+    .string()
+    .min(1, "Date of birth is required.")
+    .refine((value) => !Number.isNaN(Date.parse(value)), "Enter a valid date.")
+    .refine((value) => new Date(value) <= new Date(), "Date of birth cannot be in the future.")
+    .refine((value) => new Date(value).getFullYear() >= 1900, "Enter a date after 1900."),
+  fatherNames: rules.fullName("Father's name"),
+  motherNames: rules.fullName("Mother's name"),
+  nativeTown: rules.required("Native town", 100),
+  nativePoliticalWard: rules.required("Native political ward", 100),
+  nativePollingUnit: rules.required("Native polling unit", 50),
+  village: rules.required("Village", 100),
+  communityHead: rules.fullName("Community head"),
+  communityHeadContact: rules.phone,
+  currentAddress: rules.required("Current address", 250).pipe(
+    z.string().min(5, "Enter your full address.")
+  ),
+  nin: rules.nin,
+});
 
-  if (values.communityHeadContact.trim() && !/^[\d+\s-]+$/.test(values.communityHeadContact)) {
-    errors.communityHeadContact = "Invalid contact format";
-  }
-  if (values.nin.trim() && !/^\d{11}$/.test(values.nin)) {
-    errors.nin = "NIN must be exactly 11 digits";
-  }
-  if (!values.passport && !saved.passport) errors.passport = "Required";
+export const validateApplication = (values: ApplicationFormValues, saved: SavedFiles): FormErrors => {
+  const errors = rules.fieldErrors(textSchema, values) as FormErrors;
+  if (!values.passport && !saved.passport) errors.passport = "Passport photograph is required.";
   return errors;
 };

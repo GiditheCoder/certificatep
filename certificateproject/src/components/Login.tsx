@@ -6,6 +6,8 @@ import { useLogin } from "@/api/auth";
 import { useUser } from "@/context/userContext";
 import { useFormFields } from "@/hooks/useFormFields";
 import { getErrorMessage } from "@/lib/http";
+import { z } from "zod";
+import * as rules from "@/lib/validation";
 import PasswordInput from "@/components/ui/PasswordInput";
 import Toaster from "@/components/ui/Toaster";
 
@@ -14,28 +16,35 @@ const fieldClass = (hasError: boolean) =>
     hasError ? "border-2 border-red-500 focus:ring-red-500" : "border border-gray-300 focus:ring-green-600"
   }`;
 
+// Sign-in only checks the format: existing passwords may predate the strong-password rule.
+const loginSchema = z.object({
+  email: rules.email,
+  password: z.string().min(1, "Password is required."),
+});
+
 const Login = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { updateUser } = useUser();
   const login = useLogin();
-  const { values, errors, setErrors, handleChange, validate } = useFormFields({ email: "", password: "" });
+  const routeState = location.state as { from?: Location; email?: string; verified?: boolean } | null;
+  const { values, errors, setErrors, handleChange, validate } = useFormFields({
+    email: routeState?.email ?? "",
+    password: "",
+  });
   const [message, setMessage] = useState("");
 
   // RequireAuth sends signed-out users here with the page they wanted in state.from.
-  const redirectTo = (location.state as { from?: Location } | null)?.from?.pathname ?? "/dashboard";
+  const redirectTo = routeState?.from?.pathname ?? "/dashboard";
 
   const handleSignIn = async (event: FormEvent) => {
     event.preventDefault();
     setMessage("");
-    const valid = validate({
-      email: values.email.trim() ? "" : "Required",
-      password: values.password.trim() ? "" : "Required",
-    });
+    const valid = validate(rules.fieldErrors(loginSchema, values));
     if (!valid) return;
 
     try {
-      const result = await login.mutateAsync({ email: values.email, password: values.password });
+      const result = await login.mutateAsync({ email: values.email.trim(), password: values.password });
       updateUser(result.userObj);
       setMessage("Login successful!");
       setTimeout(() => navigate(redirectTo, { replace: true }), 1000);
@@ -64,6 +73,11 @@ const Login = () => {
           <p className="text-xs sm:text-sm font-medium text-gray-500">Sign in to your LGA Certificate account</p>
         </div>
 
+        {routeState?.verified && (
+          <p className="mb-4 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-center text-sm text-green-800" role="status">
+            Your email is verified. Sign in to continue.
+          </p>
+        )}
         <form onSubmit={handleSignIn} className="space-y-4" noValidate>
           <div>
             <label htmlFor="email" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">

@@ -5,9 +5,12 @@ import Bg from "../images/Bg.png";
 import { useResendOtp, useResetPassword } from "@/api/auth";
 import { useCountdown } from "@/hooks/useCountdown";
 import { getErrorMessage } from "@/lib/http";
+import { maskEmail } from "@/lib/maskEmail";
+import { isStrongPassword } from "@/lib/validation";
 import OtpInput from "@/components/ui/OtpInput";
 import { OTP_LENGTH, emptyOtp, focusFirstOtpBox } from "@/components/ui/otp";
 import PasswordInput from "@/components/ui/PasswordInput";
+import PasswordRules from "@/components/ui/PasswordRules";
 import Toaster from "@/components/ui/Toaster";
 
 const OTP_LIFETIME_SECONDS = 10 * 60;
@@ -78,7 +81,8 @@ const ResetPassword = () => {
     if (!email) nextErrors.email = "Email is required.";
     if (code.length < OTP_LENGTH) nextErrors.otp = "OTP code must be 6 digits.";
     if (!newPassword) nextErrors.newPassword = "New password is required.";
-    else if (newPassword.length < 8) nextErrors.newPassword = "Password must be at least 8 characters.";
+    else if (!isStrongPassword(newPassword))
+      nextErrors.newPassword = "Use 8+ characters with a letter, a number and a special character, and no spaces.";
     if (!confirmPassword) nextErrors.confirmPassword = "Please confirm your password.";
     else if (newPassword !== confirmPassword) nextErrors.confirmPassword = "Passwords do not match.";
 
@@ -115,14 +119,15 @@ const ResetPassword = () => {
         <h1 className="text-white text-2xl sm:text-3xl font-bold text-center mb-6">Set a New Password</h1>
 
         <div>
-          <input
-            type="email"
-            aria-label="Email"
-            placeholder="Enter your email"
-            value={email}
-            readOnly
-            className="w-full font-medium px-4 py-4 border rounded-lg text-black bg-gray-200 cursor-not-allowed"
-          />
+          <p className="w-full font-medium px-4 py-4 border rounded-lg text-black bg-gray-200" aria-label="Code sent to">
+            {email ? (
+              <>
+                Code sent to <strong>{maskEmail(email)}</strong>
+              </>
+            ) : (
+              "Start again from “Forgot password” to receive a code."
+            )}
+          </p>
           {errors.email && <p className="mt-1 text-sm font-medium text-red-600">{errors.email}</p>}
         </div>
 
@@ -171,6 +176,9 @@ const ResetPassword = () => {
           iconSize={20}
         />
         {errors.newPassword && <p className="-mt-4 text-sm font-medium text-red-600">{errors.newPassword}</p>}
+        <div className="-mt-4 rounded-md bg-white/80 px-3 py-2">
+          <PasswordRules value={newPassword} />
+        </div>
 
         <PasswordInput
           aria-label="new password confirmation"

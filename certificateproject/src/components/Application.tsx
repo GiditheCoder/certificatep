@@ -24,6 +24,7 @@ import {
   TEXT_FIELDS,
   applicationToForm,
   snapshotOf,
+  toApplicationInput,
   validateApplication,
   type ApplicationFormValues,
   type ApplicationTextFields,
@@ -213,13 +214,13 @@ const Application = () => {
     try {
       let id = applicationId;
       if (!id) {
-        id = (await createApplication.mutateAsync(values))._id;
+        id = (await createApplication.mutateAsync(toApplicationInput(values)))._id;
         loadedId.current = id;
         setApplicationId(id);
         // Keep the ID in this page's URL so "Back" from review edits it instead of creating a duplicate.
         navigate(`/application?id=${encodeURIComponent(id)}`, { replace: true });
       } else if (snapshotOf(values) !== savedSnapshot.current) {
-        await updateApplication.mutateAsync({ id, input: values });
+        await updateApplication.mutateAsync({ id, input: toApplicationInput(values) });
       }
       savedSnapshot.current = snapshotOf(values);
       navigate(`/application/${encodeURIComponent(id)}/review`);
