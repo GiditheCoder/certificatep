@@ -14,6 +14,7 @@ const Toaster = () => (
     position="top-right"
     autoClose={3500}
     hideProgressBar
+    closeButton={false}
     newestOnTop
     closeOnClick
     pauseOnHover
