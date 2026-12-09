@@ -197,10 +197,18 @@ const ApproveApplications = () => {
             {reviewable ? (
               <div className="space-y-4">
                 {wasRejected && (
-                  <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">
-                    This application was rejected
-                    {application.rejectionReason ? ` (reason: ${application.rejectionReason})` : ""}. You can still approve it.
-                  </p>
+                  <div className="rounded-xl bg-red-50 p-3 text-sm text-red-700">
+                    <p className="font-semibold">This application was rejected. You can still approve it.</p>
+                    <p className="mt-1.5 text-red-800">
+                      {application.rejectionReason ? (
+                        <>
+                          <span className="font-medium">Reason given to the applicant:</span> {application.rejectionReason}
+                        </>
+                      ) : (
+                        "No reason was recorded for this rejection."
+                      )}
+                    </p>
+                  </div>
                 )}
                 {signature.state === "loading" && (
                   <p role="status" className="flex items-center gap-2 text-sm text-gray-500">
@@ -262,7 +270,7 @@ const ApproveApplications = () => {
             ) : (
               <p className="rounded-xl bg-gray-50 p-3 text-sm text-gray-600">
                 This application has already been {application.status.replace("_", " ")}.
-                {application.rejectionReason && <> Reason: {application.rejectionReason}</>}
+                {application.rejectionReason && <> Reason given to the applicant: {application.rejectionReason}</>}
               </p>
             )}
           </aside>
