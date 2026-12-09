@@ -5,7 +5,6 @@ import StateLogo from "../images/owode.jpeg";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import CloseLogo from "../images/close.png";
 import MenuLogo from "../images/menu.png";
-import axios from "axios";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import * as faceapi from "face-api.js";
@@ -31,12 +30,8 @@ const EMPTY_FORM = {
   communityHead: "",
   communityHeadContact: "",
   currentAddress: "",
-  lga: "",
   nin: "",
-  stateOfOrigin: "",
   passport: null, // only holds a newly picked File; the saved one lives in existingFiles
-  isResidentOfOgun: "",
-  lgaOfResident: "",
   docFromCommunityHead: null, // optional, same rule as passport
 };
 
@@ -51,7 +46,6 @@ const applicationToForm = (app) => ({
       .map((key) => [key, app[key]])
   ),
   dateOfBirth: app.dateOfBirth ? String(app.dateOfBirth).slice(0, 10) : "",
-  isResidentOfOgun: typeof app.isResidentOfOgun === "boolean" ? app.isResidentOfOgun : "",
   passport: null,
   docFromCommunityHead: null,
 });
@@ -87,9 +81,6 @@ const Application = () => {
   const loadedId = useRef(null);
   const [modelsLoaded, setModelsLoaded] = useState(false);
   const [isValidatingFace, setIsValidatingFace] = useState(false);
-  const [states, setStates] = useState([]);
-const [lgas, setLgas] = useState([]);
-const [ogunLgas, setOgunLgas] = useState([]);
 const [previewUrl, setPreviewUrl] = useState(null);
 const communityDocRef = useRef(null);
 
@@ -102,7 +93,6 @@ const communityDocRef = useRef(null);
   const [formData, setFormData] = useState(EMPTY_FORM);
 
   
-const isNonOgun = formData.stateOfOrigin.toLowerCase() !== "ogun";
 
   // Load the application being edited (?id=...) or resume the user's latest unpaid one,
   // so they can continue on any device.
@@ -287,83 +277,6 @@ useEffect(() => {
 }, []);
 
 
-// state of origin
- useEffect(() => {
-  const fetchStates = async () => {
-    try {
-      const res = await axios.get("https://certapp-aae046f75d3f.herokuapp.com/api/v1/states");
-      if (res.data.success && Array.isArray(res.data.data)) {
-        setStates(res.data.data);
-      } else {
-        toast.error("Failed to load states");
-      }
-    } catch (error) {
-      console.error("❌ Error fetching states:", error);
-      toast.error("Could not fetch states. Please try again.");
-    }
-  };
-
-  fetchStates();
-}, []);
-
-
-// lga
-useEffect(() => {
-  const fetchLgas = async () => {
-    if (!formData.stateOfOrigin) return; // Don’t fetch until a state is chosen
-
-    try {
-      const encodedState = encodeURIComponent(formData.stateOfOrigin);
-      const res = await axios.get(
-        `https://certapp-aae046f75d3f.herokuapp.com/api/v1/lgas?state=${encodedState}`
-      );
-
-      // ✅ Access nested structure
-      const lgaArray = res.data?.data?.lgas;
-
-      if (res.data.success && Array.isArray(lgaArray)) {
-        setLgas(lgaArray);
-      } else {
-        toast.error(`Failed to locate LGAs for ${formData.stateOfOrigin}`);
-      }
-    } catch (error) {
-      console.error("❌ Error fetching LGAs:", error);
-      toast.error("Could not fetch LGAs. Please try again.");
-    }
-  };
-
-  fetchLgas();
-}, [formData.stateOfOrigin]);
-
-
-// to fetch ony ogun states
-useEffect(() => {
-  const fetchOgunLgas = async () => {
-    if (formData.isResidentOfOgun !== true) return; // Only fetch if Yes
-
-    try {
-      const encodedState = encodeURIComponent("Ogun");
-      const res = await axios.get(
-        `https://certapp-aae046f75d3f.herokuapp.com/api/v1/lgas?state=${encodedState}`
-      );
-
-      const ogunLgaArray = res.data?.data?.lgas;
-
-      if (res.data.success && Array.isArray(ogunLgaArray)) {
-        setOgunLgas(ogunLgaArray);
-      } else {
-        toast.error("Failed to load Ogun LGAs");
-      }
-    } catch (error) {
-      console.error("❌ Error fetching Ogun LGAs:", error);
-      toast.error("Could not fetch Ogun LGAs. Please try again.");
-    }
-  };
-
-  fetchOgunLgas();
-}, [formData.isResidentOfOgun]);
-
-
   const handleInputChange = (e) => {
     const { name, value } = e.target;
 
@@ -494,7 +407,7 @@ const handleSubmit = async (e) => {
   //   newErrors.communityHeadContact = "Invalid contact format";
   // }
 
-  if (!isNonOgun) {
+  {
   if (!formData.fatherNames?.trim()) newErrors.fatherNames = "Required";
   if (!formData.motherNames?.trim()) newErrors.motherNames = "Required";
   if (!formData.village?.trim()) newErrors.village = "Required";
@@ -515,28 +428,12 @@ const handleSubmit = async (e) => {
 
   if (!formData.currentAddress?.trim()) newErrors.currentAddress = "Required";
   if (!formData.dateOfBirth) newErrors.dateOfBirth = "Required";
-  if (!formData.lga?.trim()) newErrors.lga = "Required";
  // ✅ NIN is optional — validate only if filled
 if (formData.nin?.trim() && !/^\d{11}$/.test(formData.nin)) {
   newErrors.nin = "NIN must be exactly 11 digits";
 }
 
   if (!formData.passport && !existingFiles.passport) newErrors.passport = "Required";
-  if (!formData.stateOfOrigin?.trim())
-    newErrors.stateOfOrigin = "Please select your State of Origin";
-
-
-  
-  // ✅ Only require isResidentOfOgun if NOT from Ogun
-  if (
-    formData.stateOfOrigin &&
-    formData.stateOfOrigin.toLowerCase() !== "ogun" &&
-    (formData.isResidentOfOgun === undefined || formData.isResidentOfOgun === "")
-  ) {
-    newErrors.isResidentOfOgun =
-      "Please confirm if you are a resident of Ogun State";
-  }
-
   // Stop submission if validation fails
   if (Object.keys(newErrors).length > 0) {
     setErrors(newErrors);
@@ -719,163 +616,19 @@ if (formData.nin?.trim() && !/^\d{11}$/.test(formData.nin)) {
 
 
 
-{/* state of Origin */}
-<div>
-  <label className="block text-sm font-medium text-gray-700 mb-1">
-    State of Origin
-  </label>
-  <select
-    name="stateOfOrigin"
-    value={formData.stateOfOrigin}
-    onChange={handleInputChange}
-    className={`w-full px-4 py-2 rounded-lg border font-medium focus:ring-2 ${
-      errors.stateOfOrigin
-        ? "border-red-600 focus:ring-red-600"
-        : "border-gray-300 focus:ring-green-600"
-    }`}
-  >
-    <option value="">Select your State</option>
-    {states.length > 0 ? (
-      states.map((state, index) => (
-        <option key={index} value={state}>
-          {state}
-        </option>
-      ))
-    ) : (
-      <option disabled>Loading states...</option>
-    )}
-  </select>
-  {errors.stateOfOrigin && (
-    <p className="text-xs text-red-600 mt-1">{errors.stateOfOrigin}</p>
-  )}
-</div>
-
-<select
-  name="lga"
-  value={formData.lga}
-  onChange={handleInputChange}
-  className={`w-full px-4 py-2 rounded-lg border focus:ring-2 font-medium focus:border-transparent ${
-    errors.lga
-      ? "border-red-600 focus:ring-red-600"
-      : "border-gray-300 focus:ring-green-600"
-  }`}
-  disabled={!formData.stateOfOrigin}
->
-  <option value="">
-    {formData.stateOfOrigin ? "Select your LGA" : "Select a State first"}
-  </option>
-  {lgas.length > 0 &&
-    lgas.map((lga, index) => (
-      <option key={index} value={lga}>
-        {lga}
-      </option>
-    ))}
-</select>
-
-
-
-{/* state of origin */}
-{formData.stateOfOrigin && formData.stateOfOrigin.toLowerCase() !== "ogun" && (
-  <div className="mt-4">
-    <div className="mb-4">
-      <label className="block text-sm text-gray-700 font-medium mb-1">
-        Are you Currently a resident of Ogun State?
-      </label>
-      <select
-        name="isResidentOfOgun"
-        value={
-          formData.isResidentOfOgun === true
-            ? "true"
-            : formData.isResidentOfOgun === false
-            ? "false"
-            : ""
-        }
-        onChange={(e) => {
-          const value = e.target.value === "true";
-          setFormData((prev) => ({
-            ...prev,
-            isResidentOfOgun: value,
-            // Reset LGA if "No"
-            lgaOfResident: value ? prev.lgaOfResident : "",
-          }));
-
-          if (!value) {
-            setErrors((prev) => ({
-              ...prev,
-              isResidentOfOgun:
-                "You have to be a Resident to make an application",
-              lgaOfResident: "",
-            }));
-          } else {
-            setErrors((prev) => ({
-              ...prev,
-              isResidentOfOgun: "",
-            }));
-          }
-        }}
-        className={`w-full px-4 py-2 rounded-lg border focus:ring-2 font-medium focus:border-transparent ${
-          errors.isResidentOfOgun
-            ? "border-red-600 focus:ring-red-600"
-            : "border-gray-300 focus:ring-green-600"
-        }`}
-      >
-        <option value="">Select an option</option>
-        <option value="true">Yes</option>
-        <option value="false">No</option>
-      </select>
-
-      {errors.isResidentOfOgun && (
-        <p className="text-xs font-medium text-red-600 mt-1">
-          {errors.isResidentOfOgun}
-        </p>
-      )}
-    </div>
-
-    {/* ✅ Show this extra section only if "Yes" is selected */}
-    {formData.isResidentOfOgun === true && (
-      <div className="mt-4">
-        <label className="block text-sm font-medium text-gray-700 mb-1">
-          Select LGA of Residence (Ogun State Only)
-        </label>
-        <select
-          name="lgaOfResident"
-          value={formData.lgaOfResident}
-          onChange={handleInputChange}
-          className={`w-full px-4 py-2 rounded-lg border focus:ring-2 font-medium focus:border-transparent ${
-            errors.lgaOfResident
-              ? "border-red-600 focus:ring-red-600"
-              : "border-gray-300 focus:ring-green-600"
-          }`}
-        >
-          <option value="">Select your LGA of residence</option>
-          {ogunLgas.map((lga, index) => (
-            <option key={index} value={lga}>
-              {lga}
-            </option>
-          ))}
-        </select>
-        {errors.lgaOfResident && (
-          <p className="text-xs text-red-600 mt-1">
-            {errors.lgaOfResident}
-          </p>
-        )}
-      </div>
-    )}
-  </div>
-)}
-
             {[
-              { name: "fatherNames", label: "Father's Name", placeholder: "Doe Monk" },
-              { name: "motherNames", label: "Mother's Name", placeholder: "Doe Mara" },
+              { name: "fatherNames", label: "Father's Name", placeholder: "Doe Monk", required: true },
+              { name: "motherNames", label: "Mother's Name", placeholder: "Doe Mara", required: true },
               { name: "nativeTown", label: "Native Town", placeholder: "Akute", required: true },
               { name: "nativePoliticalWard", label: "Native Political Ward", placeholder: "Akute Central Ward", required: true },
               { name: "nativePollingUnit", label: "Native Polling Unit", placeholder: "Enter your native polling unit", required: true },
-              { name: "village", label: "Village", placeholder: "Akute Village" },
-              { name: "communityHead", label: "Community Head", placeholder: "Mr Ajayi Isaac" },
+              { name: "village", label: "Village", placeholder: "Akute Village", required: true },
+              { name: "communityHead", label: "Community Head", placeholder: "Mr Ajayi Isaac", required: true },
               { 
                 name: "communityHeadContact", 
                 label: "Community Head Contact", 
-                placeholder: "e.g. 08012345678 or +2348012345678" 
+                placeholder: "e.g. 08012345678 or +2348012345678",
+                required: true,
               },
               // { name: "currentAddress", label: "Current Address", placeholder: "No 2, Moon Street, Akute" },
               { name: "nin", label: "NIN (optional)", placeholder: "28392938921" },
@@ -892,10 +645,6 @@ if (formData.nin?.trim() && !/^\d{11}$/.test(formData.nin)) {
                   value={formData[field.name]}
                   onChange={handleInputChange}
                   placeholder={field.placeholder}
-                   disabled={
-        isNonOgun &&
-        !["nin", "nativeTown", "nativePoliticalWard", "nativePollingUnit"].includes(field.name)
-      }
                 //   className={`w-full px-4 py-2 rounded-lg focus:ring-2 font-medium focus:border-transparent ${
                 //     errors[field.name]
                 //       ? "border-red-600 focus:ring-red-600"
@@ -904,7 +653,6 @@ if (formData.nin?.trim() && !/^\d{11}$/.test(formData.nin)) {
                 // />
 
                     className={`w-full px-4 py-2 rounded-lg font-medium 
-        ${isNonOgun && !["nin", "nativeTown", "nativePoliticalWard", "nativePollingUnit"].includes(field.name) ? "bg-gray-100 cursor-not-allowed" : ""}
         ${errors[field.name]
           ? "border-red-600 focus:ring-red-600"
           : "border-gray-300 focus:ring-green-600"
