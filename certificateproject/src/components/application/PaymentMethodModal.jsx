@@ -2,7 +2,10 @@ import React, { useEffect, useState } from "react";
 import { CreditCard, Landmark, Loader2, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import { PAYMENT_METHODS, getErrorMessage, payForApplication } from "../../lib/applicationApi";
+import { usePayForApplication } from "@/api/applications";
+import { getErrorMessage } from "@/lib/http";
+
+const PAYMENT_METHODS = { ONLINE: "ONLINE", TRANSFER: "TRANSFER" };
 
 const OPTIONS = [
   {
@@ -29,6 +32,8 @@ const OPTIONS = [
 const PaymentMethodModal = ({ applicationId, open, onClose, onPaymentStarted }) => {
   const navigate = useNavigate();
   const [method, setMethod] = useState(PAYMENT_METHODS.ONLINE);
+  const payForApplication = usePayForApplication();
+  // Stays true after success too, while the page navigates away.
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -45,7 +50,7 @@ const PaymentMethodModal = ({ applicationId, open, onClose, onPaymentStarted }) 
   const handleContinue = async () => {
     setSubmitting(true);
     try {
-      const data = await payForApplication(applicationId, method);
+      const data = await payForApplication.mutateAsync({ id: applicationId, paymentMethod: method });
 
       if (data?.paymentMethod === PAYMENT_METHODS.TRANSFER || method === PAYMENT_METHODS.TRANSFER) {
         const account = data?.paymentData?.data ?? data?.paymentData;
@@ -74,7 +79,6 @@ const PaymentMethodModal = ({ applicationId, open, onClose, onPaymentStarted }) 
       toast.success("Redirecting you to the payment page...");
       window.location.assign(data.paymentLink);
     } catch (error) {
-      console.error("Payment initialisation error:", error.response?.data || error.message);
       toast.error(getErrorMessage(error, "Could not start payment. Check your connection and try again."));
       setSubmitting(false);
     }

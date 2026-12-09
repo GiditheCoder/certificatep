@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import { API_BASE_URL } from "@/config/env";
 
 const getExpiryTimestamp = (value) => {
   if (typeof value !== "string" || !value.trim()) return null;
@@ -100,7 +101,7 @@ const Banktransfer = () => {
 
     try {
       const response = await axios.post(
-        `https://certapp-aae046f75d3f.herokuapp.com/api/v1/partner/transaction/${encodeURIComponent(sourceId)}`,
+        `${API_BASE_URL}/api/v1/partner/transaction/${encodeURIComponent(sourceId)}`,
         {},
         {
           headers: { Authorization: `Bearer ${token}` },

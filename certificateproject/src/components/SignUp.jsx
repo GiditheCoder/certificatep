@@ -6,6 +6,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import { API_BASE_URL } from "@/config/env";
 
 const SignUp = () => {
   const [formData, setFormData] = useState({
@@ -58,7 +59,7 @@ const handleSubmit = async (e) => {
 
   try {
     const res = await axios.post(
-      "https://certapp-aae046f75d3f.herokuapp.com/api/v1/auth/signup",
+      `${API_BASE_URL}/api/v1/auth/signup`,
       formData
     );
 

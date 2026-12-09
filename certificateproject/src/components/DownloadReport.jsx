@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Download, X, Mail, Loader2 } from 'lucide-react';
+import { API_BASE_URL } from "@/config/env";
 
-const baseURL = "https://certapp-aae046f75d3f.herokuapp.com";
+const baseURL = API_BASE_URL;
 
 export default function DownloadReport() {
   const [states, setStates] = useState(["Ogun"]);

@@ -2,8 +2,9 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import { API_BASE_URL } from "@/config/env";
 
-const baseURL = "https://certapp-aae046f75d3f.herokuapp.com";
+const baseURL = API_BASE_URL;
 
 const getDeviceName = (userAgent = "") => {
   if (/iPad/i.test(userAgent)) return "iPad";

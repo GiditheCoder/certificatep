@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { toast } from "react-toastify";
+import { API_BASE_URL } from "@/config/env";
 
 // const DashboardWithFilter = ({ onBack , onApply }) => {
 //   const [lgas, setLgas] = useState([]);
@@ -11,7 +12,7 @@ import { toast } from "react-toastify";
 //     const fetchOgunLgas = async () => {
 //       try {
 //         const res = await axios.get(
-//           "https://certapp-aae046f75d3f.herokuapp.com/api/v1/lgas?state=Ogun"
+//           `${API_BASE_URL}/api/v1/lgas?state=Ogun`
 //         );
 
 //         const lgaArray = res.data?.data?.lgas;
@@ -41,7 +42,7 @@ import { toast } from "react-toastify";
 // //     const token = localStorage.getItem("token"); // wherever you stored it
 
 // //     const res = await axios.get(
-// //       `https://certapp-aae046f75d3f.herokuapp.com/api/v1/admin/summary/application?lga=${encoded}`,
+// //       `${API_BASE_URL}/api/v1/admin/summary/application?lga=${encoded}`,
 // //       {
 // //         headers: {
 // //           Authorization: `Bearer ${token}`,
@@ -78,7 +79,7 @@ import { toast } from "react-toastify";
 //     const token = localStorage.getItem("token");
 
 //     const res = await axios.get(
-//       `https://certapp-aae046f75d3f.herokuapp.com/api/v1/admin/summary/application?lga=${encoded}`,
+//       `${API_BASE_URL}/api/v1/admin/summary/application?lga=${encoded}`,
 //       {
 //         headers: {
 //           Authorization: `Bearer ${token}`,
@@ -157,7 +158,7 @@ const DashboardWithFilter = ({ onBack, onApply }) => {
     const fetchOgunLgas = async () => {
       try {
         const res = await axios.get(
-          "https://certapp-aae046f75d3f.herokuapp.com/api/v1/lgas?state=Ogun"
+          `${API_BASE_URL}/api/v1/lgas?state=Ogun`
         );
 
         const lgaArray = res.data?.data?.lgas;
@@ -186,7 +187,7 @@ const DashboardWithFilter = ({ onBack, onApply }) => {
       const token = localStorage.getItem("token");
 
       const res = await axios.get(
-        `https://certapp-aae046f75d3f.herokuapp.com/api/v1/admin/summary/application?lga=${encoded}`,
+        `${API_BASE_URL}/api/v1/admin/summary/application?lga=${encoded}`,
         {
           headers: { Authorization: `Bearer ${token}` },
         }

@@ -5,8 +5,9 @@ import { useNavigate, useLocation } from "react-router-dom";
 import CloseLogo from "../images/close.png";
 import MenuLogo from "../images/menu.png";
 import StateLogo from "../images/owode.jpeg";
+import { API_BASE_URL } from "@/config/env";
 
-const baseURL = "https://certapp-aae046f75d3f.herokuapp.com/api/v1";
+const baseURL = `${API_BASE_URL}/api/v1`;
 
 const Signatures = () => {
   const navigate = useNavigate();

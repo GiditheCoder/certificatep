@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import { API_BASE_URL } from "@/config/env";
 
 const OfficialLogin = () => {
   const [formData, setFormData] = useState({ email: "", password: "" });
@@ -38,7 +39,7 @@ const OfficialLogin = () => {
 
     try {
       const res = await axios.post(
-        "https://certapp-aae046f75d3f.herokuapp.com/api/v1/admin/login",
+        `${API_BASE_URL}/api/v1/admin/login`,
         {
           email: formData.email,
           password: formData.password,

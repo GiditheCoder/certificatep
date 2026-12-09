@@ -10,6 +10,7 @@ import CloseLogo from "../images/close.png";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import QRCode from "react-qr-code";
+import { API_BASE_URL } from "@/config/env";
 
 const certificateHash = "abc123xyz";
 
@@ -21,7 +22,7 @@ function CertificateQR() {
   );
 }
 
-const baseURL = "https://certapp-aae046f75d3f.herokuapp.com";
+const baseURL = API_BASE_URL;
 
 const OfficialScreen = () => {
   const [pending, setPending] = useState([]);

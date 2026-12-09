@@ -4,9 +4,10 @@ import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { UserContext } from "../context/UserContext";
 import { useNavigate } from "react-router-dom";
+import { API_BASE_URL } from "@/config/env";
 
 const RequestEmailVerification = () => {
-  const baseURL = "https://certapp-aae046f75d3f.herokuapp.com";
+  const baseURL = API_BASE_URL;
   const { user, updateUser } = useContext(UserContext);
   const navigate = useNavigate();
 

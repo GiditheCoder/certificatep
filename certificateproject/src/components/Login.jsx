@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react"; // 👈 use Lucide icons
 import StateLogo from "../images/owode.jpeg";
 import Bg from "../images/Bg.png";
+import { API_BASE_URL } from "@/config/env";
 
 const Login = () => {
   // State to store user input
@@ -59,7 +60,7 @@ const handleSignIn = async (e) => {
 
   try {
     const res = await axios.post(
-      "https://certapp-aae046f75d3f.herokuapp.com/api/v1/auth/login",
+      `${API_BASE_URL}/api/v1/auth/login`,
       {
         email: formData.email,
         password: formData.password,

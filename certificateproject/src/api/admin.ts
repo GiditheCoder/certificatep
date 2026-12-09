@@ -1,0 +1,126 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { http, unwrap } from "@/lib/http";
+import { setSession } from "@/lib/session";
+import { queryKeys } from "./queryKeys";
+import type { Admin, Application, ApplicationFilters, ApplicationSummary, AuditLog } from "@/types/api";
+import type { ChangePasswordInput, ResetPasswordInput } from "./auth";
+
+// ---------------------------------------------------------------- types
+
+export interface RegisterAdminInput {
+  firstName: string;
+  lastName: string;
+  email: string;
+  position: string;
+  staffID: string;
+  lga: string;
+  phone: string;
+}
+
+export interface ReviewApplicationInput {
+  id: string;
+  approve: boolean;
+  /** Required when rejecting. */
+  rejectionReason?: string;
+}
+
+export interface ApplicationReportInput {
+  email: string;
+  status?: string;
+  startDate?: string;
+  endDate?: string;
+  state?: string;
+  lga?: string;
+}
+
+export type ReviewStatus = "pending" | "approved" | "rejected";
+
+/** UNCONFIRMED: list endpoints have no example response; screens fall back across several shapes. */
+const pickApplications = (data: unknown): Application[] => {
+  if (Array.isArray(data)) return data as Application[];
+  const record = (data ?? {}) as Record<string, unknown>;
+  const list = record.applications ?? record.approvedApplications ?? record.data;
+  return Array.isArray(list) ? (list as Application[]) : [];
+};
+
+// ---------------------------------------------------------------- requests  (/admin/*)
+
+export const adminApi = {
+  /** Signs in an admin or super admin and stores the session. */
+  login: async (input: { email: string; password: string }) => {
+    const result = await unwrap<{ token: string; admin: Admin }>(http.post("/admin/login", input));
+    setSession(result.token, result.admin);
+    return result;
+  },
+  register: (input: RegisterAdminInput) => unwrap<{ adminId: string }>(http.post("/admin/signup", input)),
+
+  changePassword: (input: ChangePasswordInput) =>
+    unwrap<{ email: string }>(http.post("/admin/change-password", input)),
+  forgotPassword: (input: { email: string }) => unwrap<unknown>(http.post("/admin/forgot-password", input)),
+  resetPassword: (input: ResetPasswordInput) => unwrap<unknown>(http.post("/admin/reset-password", input)),
+  resendOtp: (input: { email: string }) => unwrap<unknown>(http.post("/admin/resend-otp", input)),
+
+  applicationsByStatus: async (status: ReviewStatus) =>
+    pickApplications(await unwrap<unknown>(http.get(`/admin/applications/${status}`))),
+  /** UNCONFIRMED response shape (paginated list). */
+  applications: (filters: ApplicationFilters) => unwrap<unknown>(http.get("/admin/applications", { params: filters })),
+  application: async (id: string) => {
+    const data = await unwrap<{ application?: Application } | Application>(
+      http.get(`/admin/application/${encodeURIComponent(id)}`)
+    );
+    return ("application" in data && data.application ? data.application : data) as Application;
+  },
+  reviewApplication: ({ id, approve, rejectionReason }: ReviewApplicationInput) =>
+    unwrap<unknown>(
+      http.post(`/admin/application/${encodeURIComponent(id)}`, { rejectionReason: rejectionReason ?? "" }, {
+        params: { approve },
+      })
+    ),
+
+  summary: async (params: { state?: string; lga?: string }) =>
+    (await unwrap<{ summary: ApplicationSummary }>(http.get("/admin/summary/application", { params }))).summary,
+  /** Emails the report to `email`. */
+  downloadReport: (input: ApplicationReportInput) => unwrap<unknown>(http.post("/admin/download/application", input)),
+
+  /** UNCONFIRMED response shape. */
+  auditLogs: (params: Record<string, string | number | undefined>) =>
+    unwrap<AuditLog[] | { logs: AuditLog[] }>(http.get("/admin/audit-logs", { params })),
+};
+
+// ---------------------------------------------------------------- hooks
+
+export const useAdminLogin = () => useMutation({ mutationFn: adminApi.login });
+export const useRegisterAdmin = () => useMutation({ mutationFn: adminApi.register });
+export const useAdminChangePassword = () => useMutation({ mutationFn: adminApi.changePassword });
+export const useAdminForgotPassword = () => useMutation({ mutationFn: adminApi.forgotPassword });
+export const useAdminResetPassword = () => useMutation({ mutationFn: adminApi.resetPassword });
+export const useAdminResendOtp = () => useMutation({ mutationFn: adminApi.resendOtp });
+
+export const useApplicationsByStatus = (status: ReviewStatus) =>
+  useQuery({ queryKey: queryKeys.admin.applicationsByStatus(status), queryFn: () => adminApi.applicationsByStatus(status) });
+
+export const useAdminApplications = (filters: ApplicationFilters) =>
+  useQuery({ queryKey: queryKeys.admin.applications(filters), queryFn: () => adminApi.applications(filters) });
+
+export const useAdminApplication = (id: string | undefined) =>
+  useQuery({
+    queryKey: queryKeys.admin.application(id ?? ""),
+    queryFn: () => adminApi.application(id!),
+    enabled: Boolean(id),
+  });
+
+export const useReviewApplication = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: adminApi.reviewApplication,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.admin.all }),
+  });
+};
+
+export const useApplicationSummary = (params: { state?: string; lga?: string }) =>
+  useQuery({ queryKey: queryKeys.admin.summary(params), queryFn: () => adminApi.summary(params) });
+
+export const useDownloadApplicationReport = () => useMutation({ mutationFn: adminApi.downloadReport });
+
+export const useAuditLogs = (params: Record<string, string | number | undefined>) =>
+  useQuery({ queryKey: queryKeys.admin.auditLogs(params), queryFn: () => adminApi.auditLogs(params) });

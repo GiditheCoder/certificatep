@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
+import { API_BASE_URL } from "@/config/env";
 
-const baseURL = "https://certapp-aae046f75d3f.herokuapp.com";
+const baseURL = API_BASE_URL;
 // Name of the multipart field the backend expects the image file under.
 const LOGO_FIELD = "logo";
 

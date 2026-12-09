@@ -4,6 +4,7 @@ import Bg from "../images/Bg.png";
 import { Eye, EyeOff } from "lucide-react";
 import { useLocation } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
+import { API_BASE_URL } from "@/config/env";
 
 const isInvalidOtpMessage = (message) =>
   typeof message === "string" &&
@@ -60,7 +61,7 @@ const OfficialResetPassword = () => {
     setMessage("");
     try {
       const res = await axios.post(
-        "https://certapp-aae046f75d3f.herokuapp.com/api/v1/admin/resend-otp",
+        `${API_BASE_URL}/api/v1/admin/resend-otp`,
         { email: normalizedEmail }
       );
       setMessage(res.data.message || "A new OTP has been sent to your email.");
@@ -125,7 +126,7 @@ const OfficialResetPassword = () => {
     setLoading(true);
     try {
       const response = await axios.post(
-        "https://certapp-aae046f75d3f.herokuapp.com/api/v1/admin/reset-password",
+        `${API_BASE_URL}/api/v1/admin/reset-password`,
         {
           email,
           otp,

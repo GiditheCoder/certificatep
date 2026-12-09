@@ -16,8 +16,9 @@ import MenuLogo from "../images/menu.png";
 import CloseLogo from "../images/close.png";
 import { useNavigate } from "react-router-dom";
 import DashboardWithFilter from "./DashboardWithFilter";
+import { API_BASE_URL } from "@/config/env";
 
-const baseURL = "https://certapp-aae046f75d3f.herokuapp.com";
+const baseURL = API_BASE_URL;
 
 const AdminScreen = ({onOpenFilter}) => {
   const [summary, setSummary] = useState(null);

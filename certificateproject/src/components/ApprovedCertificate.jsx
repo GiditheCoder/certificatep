@@ -11,8 +11,9 @@ import axios from "axios";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { ArrowLeft, Download, ShieldCheck } from "lucide-react";
+import { API_BASE_URL } from "@/config/env";
 
-const baseURL = "https://certapp-aae046f75d3f.herokuapp.com";
+const baseURL = API_BASE_URL;
 const certificateDate = "8th day of October, 2026";
 const organizationLocation = "Owode Egba, Ogun State, Nigeria";
 
@@ -434,7 +435,7 @@ const ApprovedCertificate = () => {
     const fetchSignatory = async () => {
       try {
         const response = await axios.get(
-          `https://certapp-aae046f75d3f.herokuapp.com/api/v1/signatory/${encodeURIComponent(
+          `${API_BASE_URL}/api/v1/signatory/${encodeURIComponent(
             effectiveLga
           )}`
         );

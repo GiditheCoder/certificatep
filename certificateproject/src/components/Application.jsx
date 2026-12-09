@@ -10,13 +10,13 @@ import "react-toastify/dist/ReactToastify.css";
 import * as faceapi from "face-api.js";
 import ApplicationSteps from "./application/ApplicationSteps";
 import {
-  createApplication,
+  applicationsApi,
   findResumableApplication,
-  getApplication,
-  getErrorMessage,
-  getUserApplications,
-  updateApplication,
-} from "../lib/applicationApi";
+  useCreateApplication,
+  useUpdateApplication,
+} from "@/api/applications";
+import { getErrorMessage } from "@/lib/http";
+import { API_BASE_URL } from "@/config/env";
 
 const EMPTY_FORM = {
   fullNames: "",
@@ -61,6 +61,8 @@ const snapshotOf = (data) =>
 
 const Application = () => {
   const navigate = useNavigate();
+  const createApplication = useCreateApplication();
+  const updateApplication = useUpdateApplication();
   const [searchParams] = useSearchParams();
   const editId = searchParams.get("id");
   const startNew = searchParams.get("new") === "1";
@@ -121,8 +123,8 @@ const communityDocRef = useRef(null);
       setPrefilling(true);
       try {
         const app = editId
-          ? await getApplication(editId)
-          : findResumableApplication(await getUserApplications());
+          ? await applicationsApi.get(editId)
+          : findResumableApplication(await applicationsApi.listMine());
         if (!active || !app) return;
 
         if (app.status !== "pending_payment") {
@@ -216,7 +218,7 @@ useEffect(() => {
 //   const checkExistingApplication = async () => {
 //     try {
 //       const res = await axios.get(
-//         "https://certapp-aae046f75d3f.herokuapp.com/api/v1/application",
+//         `${API_BASE_URL}/api/v1/application`,
 //         {
 //           headers: {
 //             Authorization: `Bearer ${token}`,
@@ -444,19 +446,18 @@ if (formData.nin?.trim() && !/^\d{11}$/.test(formData.nin)) {
   try {
     let id = applicationId;
     if (!id) {
-      ({ applicationId: id } = await createApplication(formData));
+      id = (await createApplication.mutateAsync(formData))._id;
       loadedId.current = id;
       setApplicationId(id);
       // Put the ID in this page's URL so "Back" from the review page edits it
       // instead of creating a duplicate.
       navigate(`/application?id=${encodeURIComponent(id)}`, { replace: true });
     } else if (snapshotOf(formData) !== savedSnapshot.current) {
-      await updateApplication(id, formData);
+      await updateApplication.mutateAsync({ id, input: formData });
     }
     savedSnapshot.current = snapshotOf(formData);
     navigate(`/application/${encodeURIComponent(id)}/review`);
   } catch (error) {
-    console.error("Application save error:", error.response?.data || error.message);
     toast.error(
       getErrorMessage(error, "Could not reach the application server. Check your connection and try again.")
     );

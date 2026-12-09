@@ -22,8 +22,9 @@ import "react-toastify/dist/ReactToastify.css";
 import { UserContext } from "../context/UserContext";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import { API_BASE_URL } from "@/config/env";
 
-const baseURL = "https://certapp-aae046f75d3f.herokuapp.com";
+const baseURL = API_BASE_URL;
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -50,7 +51,7 @@ const Dashboard = () => {
       try {
         setLoading(true);
         const res = await axios.get(
-          "https://certapp-aae046f75d3f.herokuapp.com/api/v1/application",
+          `${API_BASE_URL}/api/v1/application`,
           {
             headers: { Authorization: `Bearer ${token}` },
           }

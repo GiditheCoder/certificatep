@@ -8,11 +8,12 @@ import CloseLogo from "../images/close.png";
 import { useNavigate, useLocation } from "react-router-dom";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import { API_BASE_URL } from "@/config/env";
 
 
 
 const ApproveApplications = () => {
-  const baseURL = "https://certapp-aae046f75d3f.herokuapp.com";
+  const baseURL = API_BASE_URL;
   const [menuOpen, setMenuOpen] = useState(false);
   const [loading, setLoading] = useState("");
   const [showRejectModal, setShowRejectModal] = useState(false);

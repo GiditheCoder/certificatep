@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { ArrowLeft, FileText, Loader2, Pencil } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ToastContainer, toast } from "react-toastify";
@@ -7,7 +7,8 @@ import Bg from "../images/Bg.png";
 import StateLogo from "../images/owode.jpeg";
 import ApplicationSteps from "./application/ApplicationSteps";
 import PaymentMethodModal from "./application/PaymentMethodModal";
-import { getApplication, getErrorMessage } from "../lib/applicationApi";
+import { useApplication } from "@/api/applications";
+import { getErrorMessage } from "@/lib/http";
 
 const formatDate = (value) => {
   if (!value) return "";
@@ -65,26 +66,10 @@ const buildSections = (data) => {
 const ApplicationReview = () => {
   const navigate = useNavigate();
   const { id } = useParams();
-  const [application, setApplication] = useState(null);
-  const [loadError, setLoadError] = useState("");
+  const { data: application, error } = useApplication(id);
+  const loadError = error ? getErrorMessage(error, "Could not load your application. Please try again.") : "";
   const [declared, setDeclared] = useState(false);
   const [paymentOpen, setPaymentOpen] = useState(false);
-
-  useEffect(() => {
-    if (!localStorage.getItem("token") || !localStorage.getItem("user")) {
-      navigate("/login");
-      return undefined;
-    }
-    let active = true;
-    getApplication(id)
-      .then((app) => active && setApplication(app))
-      .catch((error) => {
-        if (active) setLoadError(getErrorMessage(error, "Could not load your application. Please try again."));
-      });
-    return () => {
-      active = false;
-    };
-  }, [id, navigate]);
 
   const sections = useMemo(() => (application ? buildSections(application) : []), [application]);
   const editable = application?.status === "pending_payment";

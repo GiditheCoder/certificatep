@@ -5,6 +5,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import { API_BASE_URL } from "@/config/env";
 
 const CertificateRequest = () => {
   const navigate = useNavigate();
@@ -13,7 +14,7 @@ const CertificateRequest = () => {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState("online");
-  const baseURL = "https://certapp-aae046f75d3f.herokuapp.com";
+  const baseURL = API_BASE_URL;
 
  
   // ✅ Request verification code

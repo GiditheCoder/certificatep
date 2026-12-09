@@ -3,6 +3,7 @@ import axios from "axios";
 import { useNavigate, useLocation } from "react-router-dom";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import { API_BASE_URL } from "@/config/env";
 
 const VerifyEmail = () => {
   const navigate = useNavigate();
@@ -12,7 +13,7 @@ const VerifyEmail = () => {
   const [loading, setLoading] = useState(false);
   const [timer, setTimer] = useState(600); // 🕒 10 minutes
   const email = location.state?.email || "";
-  const baseURL = "https://certapp-aae046f75d3f.herokuapp.com";
+  const baseURL = API_BASE_URL;
 
   // 🕒 Countdown effect
   useEffect(() => {

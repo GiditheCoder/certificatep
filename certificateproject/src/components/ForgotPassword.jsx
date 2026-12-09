@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import axios from "axios";
 import Bg from "../images/Bg.png";
 import { useLocation, useNavigate } from "react-router-dom";
+import { API_BASE_URL } from "@/config/env";
 
 const ForgotPassword = () => {
   const location = useLocation();
@@ -34,7 +35,7 @@ const ForgotPassword = () => {
 
     try {
       const res = await axios.post(
-        "https://certapp-aae046f75d3f.herokuapp.com/api/v1/auth/forgot-password",
+        `${API_BASE_URL}/api/v1/auth/forgot-password`,
         { email }
       );
 

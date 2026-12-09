@@ -1,0 +1,188 @@
+/**
+ * Backend data shapes, taken from the Postman collection's example responses.
+ * Types marked "UNCONFIRMED" have no example in the collection: their fields are
+ * inferred from how the existing screens read them. Confirm them against real
+ * responses when the screen that uses them is ported.
+ */
+
+/** Every endpoint wraps its payload in this envelope. */
+export interface ApiResponse<T> {
+  success: boolean;
+  message: string;
+  data: T;
+}
+
+export type ISODateString = string;
+
+interface MongoDocument {
+  _id: string;
+  createdAt: ISODateString;
+  updatedAt: ISODateString;
+}
+
+// ---------------------------------------------------------------- users & staff
+
+export type UserVerificationState = "pending" | "verified" | (string & {});
+
+export interface User extends MongoDocument {
+  firstName: string;
+  middleName?: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  state: UserVerificationState;
+}
+
+export type StaffRole = "admin" | "super_admin";
+
+export interface Admin extends MongoDocument {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  role: StaffRole;
+  lga: string;
+  position: string;
+  staffID: string;
+}
+
+// ---------------------------------------------------------------- applications
+
+export type ApplicationStatus = "pending_payment" | "pending" | "approved" | "rejected";
+
+export interface Application extends MongoDocument {
+  fullNames: string;
+  dateOfBirth?: ISODateString;
+  nin?: string;
+  fatherNames?: string;
+  motherNames?: string;
+  nativeTown: string;
+  nativePollingUnit?: string;
+  nativePoliticalWard: string;
+  village?: string;
+  communityHead?: string;
+  communityHeadContact?: string;
+  passport: string;
+  passportPublicId?: string;
+  docFromCommunityHead: string | null;
+  docFromCommunityHeadPublicId?: string | null;
+  currentAddress: string;
+  lga: string;
+  stateOfOrigin: string;
+  isResidentOfOgun: boolean | null;
+  lgaOfResident: string | null;
+  status: ApplicationStatus;
+  pendingPaymentLink: string | null;
+  pendingApprovalRejectionDate: ISODateString | null;
+  rejectionReason?: string;
+  user: string;
+}
+
+/** Fields sent when creating/updating an application (multipart). */
+export interface ApplicationInput {
+  fullNames: string;
+  dateOfBirth: string;
+  nin?: string;
+  fatherNames?: string;
+  motherNames?: string;
+  nativeTown: string;
+  nativePoliticalWard: string;
+  nativePollingUnit: string;
+  village?: string;
+  communityHead?: string;
+  communityHeadContact?: string;
+  currentAddress: string;
+  /** Only sent when a new file was picked; otherwise the stored one is kept. */
+  passport?: File | null;
+  docFromCommunityHead?: File | null;
+}
+
+export type PaymentMethod = "ONLINE" | "TRANSFER";
+
+export interface TransferAccount {
+  accountNumber: string;
+  accountName: string;
+  expiryDateTime?: string;
+  expiryTime?: string;
+}
+
+export type PaymentInitiation =
+  | { paymentMethod: "ONLINE"; txRef: string; paymentLink: string }
+  | { paymentMethod: "TRANSFER"; applicationId: string; paymentData: TransferAccount };
+
+export interface ApplicationSummary {
+  totalApplications: number;
+  totalApproved: number;
+  totalRejected: number;
+  totalPending: number;
+  todayCount: number;
+  todayApproved: number;
+  todayRejected: number;
+  todayPending: number;
+}
+
+export interface ApplicationFilters {
+  status?: ApplicationStatus;
+  page?: number;
+  limit?: number;
+  startDate?: string;
+  endDate?: string;
+  state?: string;
+  lga?: string;
+}
+
+// ---------------------------------------------------------------- certificates
+
+export interface Certificate extends MongoDocument {
+  certificateRef: string;
+  certificateHash: string;
+  isRevoked: boolean;
+  revocationReason?: string;
+  isVerificationCodeGenerated: boolean;
+  isVerificationPaymentPending: boolean;
+  user: string;
+  application: Application;
+}
+
+// ---------------------------------------------------------------- settings
+
+export interface FeeRule {
+  percent: number;
+  flat: number;
+  cap: number | null;
+  vatPercent: number;
+}
+
+export interface PaymentSettings {
+  applicationAmount: number;
+  certificateAmount: number;
+  platformFee: number;
+  flutterwave: FeeRule;
+  partner: FeeRule;
+}
+
+/** UNCONFIRMED: inferred from Signatures.jsx / ApproveApplications.jsx. */
+export interface Signatory {
+  lga: string;
+  chairmanName?: string;
+  secretaryName?: string;
+  chairmanSignature?: string;
+  secretarySignature?: string;
+}
+
+export interface SignatoryInput {
+  lga: string;
+  chairmanName: string;
+  secretaryName: string;
+  chairmanSignature?: File | null;
+  secretarySignature?: File | null;
+}
+
+/** UNCONFIRMED: inferred from AuditLogs.jsx. */
+export interface AuditLog {
+  _id: string;
+  action?: string;
+  admin?: Partial<Admin>;
+  createdAt: ISODateString;
+  [key: string]: unknown;
+}

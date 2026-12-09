@@ -4,6 +4,7 @@ import StateLogo from "../images/owode.jpeg";
 import axios from "axios";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import { API_BASE_URL } from "@/config/env";
 
 
 const OfficialSignUp = () => {
@@ -44,7 +45,7 @@ useEffect(() => {
   const fetchOgunLgas = async () => {
     try {
       const res = await axios.get(
-        "https://certapp-aae046f75d3f.herokuapp.com/api/v1/lgas?state=Ogun"
+        `${API_BASE_URL}/api/v1/lgas?state=Ogun`
       );
 
       const lgaArray = res.data?.data?.lgas;
@@ -98,7 +99,7 @@ useEffect(() => {
     try {
       setLoading(true);
       const res = await axios.post(
-        "https://certapp-aae046f75d3f.herokuapp.com/api/v1/admin/signup",
+        `${API_BASE_URL}/api/v1/admin/signup`,
         formData,
         {
           headers: {

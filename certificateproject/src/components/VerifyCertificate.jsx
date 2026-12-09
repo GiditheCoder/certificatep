@@ -19,6 +19,7 @@ import MenuLogo from "../images/menu.png";
 import CloseLogo from "../images/close.png";
 import Borderside from "../images/border.png";
 import QRCode from "react-qr-code";
+import { API_BASE_URL } from "@/config/env";
 
 const createValidationUrl = (hash, approvedBy) => {
   const params = new URLSearchParams({ hash });
@@ -353,7 +354,7 @@ const VerifyCertificate = () => {
   const [isSmallScreen, setIsSmallScreen] = useState(false);
   const [searchParams] = useSearchParams();
 
-  const baseURL = "https://certapp-aae046f75d3f.herokuapp.com";
+  const baseURL = API_BASE_URL;
 
   // Check for small screens
   useEffect(() => {

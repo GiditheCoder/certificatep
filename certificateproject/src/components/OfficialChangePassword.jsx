@@ -5,9 +5,10 @@ import axios from "axios";
 import Bg from "../images/Bg.png";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import { API_BASE_URL } from "@/config/env";
 
 const OfficialChangePassword = () => {
-  const baseURL = "https://certapp-aae046f75d3f.herokuapp.com";
+  const baseURL = API_BASE_URL;
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState({

@@ -6,6 +6,7 @@ import { useLocation } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import { API_BASE_URL } from "@/config/env";
 
 const ResetPassword = () => {
   const navigate = useNavigate();
@@ -56,7 +57,7 @@ const ResetPassword = () => {
     setMessage("");
     try {
       const res = await axios.post(
-        "https://certapp-aae046f75d3f.herokuapp.com/api/v1/auth/resend-otp",
+        `${API_BASE_URL}/api/v1/auth/resend-otp`,
         { email }
       );
 
@@ -157,7 +158,7 @@ const ResetPassword = () => {
   setLoading(true);
   try {
     const response = await axios.post(
-      "https://certapp-aae046f75d3f.herokuapp.com/api/v1/auth/reset-password",
+      `${API_BASE_URL}/api/v1/auth/reset-password`,
       {
         email,
         otp,
