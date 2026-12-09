@@ -9,6 +9,7 @@ import {
   Clock3,
   CreditCard,
   Download,
+  Eye,
   FilePlus2,
   Files,
   Loader2,
@@ -97,6 +98,7 @@ const Dashboard = () => {
   };
 
   /** Unpaid applications go back to the review page to check details and choose how to pay. */
+  /** The review page: pays for an unpaid application, or shows any other one read-only. */
   const openForPayment = (app: Application) => navigate(`/application/${encodeURIComponent(app._id)}/review`);
 
   const openCertificate = async (app: Application) => {
@@ -282,14 +284,20 @@ const Dashboard = () => {
                           <ArrowRight className="h-4 w-4" aria-hidden="true" />
                         </button>
                       )}
-                      {app.status === "rejected" && (
+                      {app.status !== "pending_payment" && (
+                        <button type="button" onClick={() => openForPayment(app)} className={BUTTON_SECONDARY}>
+                          <Eye className="h-4 w-4" aria-hidden="true" />
+                          View
+                        </button>
+                      )}
+                      {(app.status === "rejected" || app.status === "pending") && (
                         <button
                           type="button"
                           onClick={() => navigate(`/application?id=${encodeURIComponent(app._id)}`)}
-                          className={BUTTON_SECONDARY}
+                          className={app.status === "rejected" ? BUTTON_PRIMARY : BUTTON_SECONDARY}
                         >
                           <Pencil className="h-4 w-4" aria-hidden="true" />
-                          Update application
+                          {app.status === "rejected" ? "Update application" : "Update"}
                         </button>
                       )}
                     </ApplicationRow>
@@ -314,6 +322,10 @@ const Dashboard = () => {
                         <Download className="h-4 w-4" aria-hidden="true" />
                       )}
                       {openingCertificateId === app._id ? "Opening…" : "Download"}
+                    </button>
+                    <button type="button" onClick={() => openForPayment(app)} className={BUTTON_SECONDARY}>
+                      <Eye className="h-4 w-4" aria-hidden="true" />
+                      View
                     </button>
                     <button
                       type="button"

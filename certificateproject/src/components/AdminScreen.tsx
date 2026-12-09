@@ -1,10 +1,12 @@
 import { useDeferredValue, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   CalendarCheck,
   CalendarClock,
   CalendarPlus,
   CalendarX,
   CheckCircle2,
+  ChevronRight,
   Clock3,
   Files,
   Inbox,
@@ -14,7 +16,7 @@ import {
 } from "lucide-react";
 import { useAdminApplications, useApplicationSummary, type ReviewStatus } from "@/api/admin";
 import { getErrorMessage } from "@/lib/http";
-import type { ApplicationSummary } from "@/types/api";
+import type { Application, ApplicationSummary } from "@/types/api";
 import LocationSelects from "@/components/admin/LocationSelects";
 import { DEFAULT_STATE } from "@/components/admin/locations";
 import StatusBadge from "@/components/admin/StatusBadge";
@@ -42,6 +44,9 @@ const formatDate = (value: string) =>
 
 /** Super-admin dashboard: totals and applications for a state or LGA. */
 const AdminScreen = () => {
+  const navigate = useNavigate();
+  const open = (app: Application) =>
+    navigate(`/approveapplications?id=${encodeURIComponent(app._id)}`, { state: { application: app } });
   const [location, setLocation] = useState({ state: DEFAULT_STATE, lga: "" });
   const [status, setStatus] = useState<ReviewStatus | undefined>();
   const [search, setSearch] = useState("");
@@ -149,7 +154,13 @@ const AdminScreen = () => {
             {/* Phones: one card per application. */}
             <ul className="divide-y divide-gray-100 md:hidden">
               {rows.map((app) => (
-                <li key={app._id} className="flex items-center gap-3 px-4 py-3.5">
+                <li key={app._id}>
+                  <button
+                    type="button"
+                    onClick={() => open(app)}
+                    aria-label={`View application from ${app.fullNames || "unknown applicant"}`}
+                    className="group flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-green-50/40"
+                  >
                   <Avatar src={app.passport || null} name={app.fullNames} size="sm" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
@@ -166,6 +177,8 @@ const AdminScreen = () => {
                       </p>
                     )}
                   </div>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-gray-300 group-hover:text-green-600" aria-hidden="true" />
+                  </button>
                 </li>
               ))}
             </ul>
@@ -182,11 +195,24 @@ const AdminScreen = () => {
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {rows.map((app) => (
-                  <tr key={app._id} className="transition-colors hover:bg-green-50/30">
+                  <tr
+                    key={app._id}
+                    onClick={() => open(app)}
+                    className="cursor-pointer transition-colors hover:bg-green-50/30"
+                  >
                     <td className="px-5 py-3.5 sm:pl-6">
                       <span className="flex items-center gap-3">
                         <Avatar src={app.passport || null} name={app.fullNames} size="sm" />
-                        <span className="whitespace-nowrap font-medium capitalize text-gray-900">{app.fullNames || "Unknown"}</span>
+                        <button
+                          type="button"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            open(app);
+                          }}
+                          className="whitespace-nowrap font-medium capitalize text-gray-900 hover:text-green-700 hover:underline"
+                        >
+                          {app.fullNames || "Unknown"}
+                        </button>
                       </span>
                     </td>
                     <td className="whitespace-nowrap px-5 py-3.5 font-mono text-xs text-gray-500" title={app._id}>

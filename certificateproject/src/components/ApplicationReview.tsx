@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FileText, Pencil } from "lucide-react";
-import { useApplication } from "@/api/applications";
+import { FileText, Lock, Pencil } from "lucide-react";
+import { isEditableApplication, useApplication } from "@/api/applications";
 import { getErrorMessage } from "@/lib/http";
 import StaffLayout from "@/components/staff/StaffLayout";
-import { ALERT_ERROR, BUTTON_PRIMARY, CARD } from "@/components/staff/styles";
+import { ALERT_ERROR, BUTTON_PRIMARY, BUTTON_SECONDARY, CARD } from "@/components/staff/styles";
+import StatusBadge from "@/components/admin/StatusBadge";
 import { LoadingState } from "@/components/staff/ui";
 import ApplicationSteps from "./application/ApplicationSteps";
 import PaymentMethodModal from "./application/PaymentMethodModal";
@@ -67,8 +68,10 @@ const ApplicationReview = () => {
   const [paymentOpen, setPaymentOpen] = useState(false);
 
   const sections = useMemo(() => (application ? buildSections(application) : []), [application]);
-  /** Only unpaid applications are paid for from here; rejected ones are resubmitted from the form. */
+  /** Only unpaid applications are paid for from here; other statuses just show the details. */
   const editable = application?.status === "pending_payment";
+  /** Anything not yet approved can still be changed from the form. */
+  const changeable = application ? isEditableApplication(application) : false;
   const editHref = `/application?id=${encodeURIComponent(id)}`;
 
   const handleContinue = () => {
@@ -106,19 +109,38 @@ const ApplicationReview = () => {
 
   return (
     <StaffLayout
-      title="Review your application"
+      title={editable ? "Review your application" : "Your application"}
       description={
         editable
-            ? "Your application has been saved. Check every detail, then confirm the declaration to pay."
-            : application?.status === "rejected"
-              ? `This application was rejected${application?.rejectionReason ? ` (reason: ${application.rejectionReason})` : ""}. Update it from the form to send it back for review.`
-              : "This application has already been paid for."
+          ? "Your application has been saved. Check every detail, then confirm the declaration to pay."
+          : application.status === "rejected"
+            ? "This application was rejected. Update it to send it back for review."
+            : application.status === "approved"
+              ? "This application was approved. It can no longer be changed."
+              : "This application is waiting for review. You can still update it."
       }
       back={editable ? { to: editHref, label: "Back to form" } : { to: "/dashboard", label: "Back to dashboard" }}
       width="narrow"
     >
         <div className={`${CARD} p-4 sm:p-8`}>
-          <ApplicationSteps current={2} />
+          {editable && <ApplicationSteps current={2} />}
+
+          {!editable && (
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+              <StatusBadge status={application.status} />
+              {application.status === "approved" && (
+                <span className="flex items-center gap-1.5 text-xs text-gray-500">
+                  <Lock className="h-3.5 w-3.5" aria-hidden="true" /> Approved applications can't be edited
+                </span>
+              )}
+            </div>
+          )}
+          {application.status === "rejected" && (
+            <div className={`${ALERT_ERROR} mb-5`} role="alert">
+              <p className="font-semibold">Reason for rejection</p>
+              <p className="mt-1">{application.rejectionReason || "No reason was given."}</p>
+            </div>
+          )}
 
           <div className="mb-6 flex items-center gap-4 rounded-2xl bg-gray-50/80 p-4 ring-1 ring-inset ring-gray-200/70">
             {application.passport ? (
@@ -151,7 +173,7 @@ const ApplicationReview = () => {
                 <h2 id={`section-${section.title}`} className="text-sm font-semibold uppercase tracking-wide text-gray-500">
                   {section.title}
                 </h2>
-                {editable && (
+                {changeable && (
                   <Link
                     to={editHref}
                     className="flex items-center gap-1 text-xs font-medium text-green-700 hover:underline"
@@ -200,13 +222,20 @@ const ApplicationReview = () => {
               </button>
             </>
           ) : (
-            <button
-              type="button"
-              onClick={() => navigate("/dashboard")}
-              className={`${BUTTON_PRIMARY} mt-6 w-full py-3`}
-            >
-              Go to dashboard
-            </button>
+            <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
+              {changeable && (
+                <Link to={editHref} className={`${BUTTON_PRIMARY} flex-1 py-3`}>
+                  <Pencil className="h-4 w-4" aria-hidden="true" /> Update application
+                </Link>
+              )}
+              <button
+                type="button"
+                onClick={() => navigate("/dashboard")}
+                className={`${changeable ? BUTTON_SECONDARY : BUTTON_PRIMARY} flex-1 py-3`}
+              >
+                Go to dashboard
+              </button>
+            </div>
           )}
         </div>
 

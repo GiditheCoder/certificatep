@@ -140,11 +140,12 @@ export const usePayForApplication = () => {
 };
 
 /**
- * Unpaid applications can be edited before payment. A rejected one can be fixed: saving it (PATCH)
- * sends it straight back for review with status "pending", with no new payment.
+ * Anything not yet approved can be edited. Unpaid ones go on to payment; a paid one (pending or
+ * rejected) is saved with a PATCH and goes (back) to review with status "pending", with no new
+ * payment. Approved applications are final.
  */
 export const isEditableApplication = (app: Pick<Application, "status">) =>
-  app.status === "pending_payment" || app.status === "rejected";
+  app.status === "pending_payment" || app.status === "pending" || app.status === "rejected";
 
 /** Refetches the applicant's applications after a payment confirmed outside a mutation. */
 export const useRefreshApplications = () => {

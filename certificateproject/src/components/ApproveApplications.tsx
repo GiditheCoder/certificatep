@@ -7,6 +7,7 @@ import { useSignatory } from "@/api/signatory";
 import { API_BASE_URL } from "@/config/env";
 import { useUser } from "@/context/userContext";
 import { getErrorMessage } from "@/lib/http";
+import { getRole } from "@/lib/session";
 import type { Application } from "@/types/api";
 import StatusBadge from "@/components/admin/StatusBadge";
 import StaffLayout from "@/components/staff/StaffLayout";
@@ -36,10 +37,10 @@ const fileUrl = (path: string | undefined) => {
 const formatDate = (value: string | undefined) =>
   value ? new Date(value).toLocaleDateString("en-GB", { year: "numeric", month: "short", day: "numeric" }) : undefined;
 
-const Detail = ({ label, value }: { label: string; value: string | null | undefined }) => (
+const Detail = ({ label, value, code = false }: { label: string; value: string | null | undefined; code?: boolean }) => (
   <div className="min-w-0">
     <dt className="text-xs font-medium uppercase tracking-wide text-gray-400">{label}</dt>
-    <dd className="mt-1 break-words text-sm font-medium capitalize text-gray-900">{value || "—"}</dd>
+    <dd className={`mt-1 break-words text-sm font-medium text-gray-900 ${code ? "font-mono" : "capitalize"}`}>{value || "—"}</dd>
   </div>
 );
 
@@ -65,6 +66,11 @@ const ApproveApplications = () => {
   const navigate = useNavigate();
   const { user } = useUser();
   const lga = user && "lga" in user ? String(user.lga ?? "") : "";
+  // Super admins can look at any application, but only the LGA's own officials decide on them.
+  const superAdmin = getRole(user) === "super_admin";
+  const backTo = superAdmin
+    ? { to: "/adminspec", label: "Back to overview" }
+    : { to: "/officialscreen", label: "Back to applications" };
 
   // The id is in the URL so the page survives a refresh; the list passes the row along for an instant first paint.
   const [params] = useSearchParams();
@@ -83,7 +89,7 @@ const ApproveApplications = () => {
   if (!id) return <Navigate to="/officialscreen" replace />;
 
   // Pending applications can be approved or rejected; a rejected one can still be approved.
-  const reviewable = application?.status === "pending" || application?.status === "rejected";
+  const reviewable = !superAdmin && (application?.status === "pending" || application?.status === "rejected");
   const wasRejected = application?.status === "rejected";
   const canReview = signature.state === "ready" && reviewable && !review.isPending;
 
@@ -91,7 +97,7 @@ const ApproveApplications = () => {
     try {
       await review.mutateAsync(approve ? { id, approve: true } : { id, approve: false, rejectionReason });
       toast.success(approve ? "Application approved." : "Application rejected.");
-      setTimeout(() => navigate("/officialscreen"), 1200);
+      setTimeout(() => navigate(backTo.to), 1200);
       return true;
     } catch (error) {
       toast.error(getErrorMessage(error, `Failed to ${approve ? "approve" : "reject"} the application. Please try again.`));
@@ -118,9 +124,15 @@ const ApproveApplications = () => {
 
   return (
     <StaffLayout
-      title="Review application"
-      description="Check the applicant's details, then approve or reject."
-      back={{ to: "/officialscreen", label: "Back to applications" }}
+      title={reviewable ? "Review application" : "Application details"}
+      description={
+        reviewable
+          ? "Check the applicant's details, then approve or reject."
+          : application?.status === "approved"
+            ? "This application is approved. Its details can no longer be changed."
+            : "The applicant's details, as submitted."
+      }
+      back={backTo}
     >
       {!application ? (
         fetched.isError ? (
@@ -151,7 +163,7 @@ const ApproveApplications = () => {
               <Detail label="Date of birth" value={formatDate(application.dateOfBirth)} />
               <Detail label="NIN" value={application.nin} />
               <Detail label="Current address" value={application.currentAddress} />
-              <Detail label="Application ID" value={application._id} />
+              <Detail label="Application ID" value={application._id} code />
             </Group>
             <Group title="Origin">
               <Detail label="State of origin" value={application.stateOfOrigin} />
@@ -268,10 +280,25 @@ const ApproveApplications = () => {
                 </div>
               </div>
             ) : (
-              <p className="rounded-xl bg-gray-50 p-3 text-sm text-gray-600">
-                This application has already been {application.status.replace("_", " ")}.
-                {application.rejectionReason && <> Reason given to the applicant: {application.rejectionReason}</>}
-              </p>
+              <div className="space-y-3 text-sm">
+                <StatusBadge status={application.status} />
+                <p className="rounded-xl bg-gray-50 p-3 text-gray-600">
+                  {application.status === "approved"
+                    ? "Approved. The certificate has been issued, and the application can no longer be changed."
+                    : application.status === "rejected"
+                      ? "Rejected."
+                      : application.status === "pending_payment"
+                        ? "The applicant hasn't paid yet."
+                        : "Waiting for review."}
+                  {superAdmin && application.status !== "approved" && " Only the LGA's officials can approve or reject it."}
+                </p>
+                {application.status === "rejected" && (
+                  <p className="rounded-xl bg-red-50 p-3 text-red-700">
+                    <span className="font-medium">Reason given to the applicant:</span>{" "}
+                    {application.rejectionReason || "No reason was recorded."}
+                  </p>
+                )}
+              </div>
             )}
           </aside>
         </div>

@@ -74,7 +74,9 @@ const Application = () => {
   /** Set when fixing a rejected application: the reviewer's reason, or "" if none was given. */
   const [rejectionReason, setRejectionReason] = useState<string | null>(null);
   /** A rejected application is resubmitted by saving it, so the declaration is confirmed here. */
-  const resubmitting = rejectionReason !== null;
+  const [inReview, setInReview] = useState(false);
+  /** Already paid for (rejected, or waiting for review): saving sends it to review, never to payment. */
+  const resubmitting = rejectionReason !== null || inReview;
   const [declared, setDeclared] = useState(false);
   const savedSnapshot = useRef<string | null>(null);
   const loadedId = useRef<string | null>(null);
@@ -126,7 +128,7 @@ const Application = () => {
         if (!active || !app) return;
 
         if (!isEditableApplication(app)) {
-          toast.info("This application has already been paid for and can no longer be edited.");
+          toast.info("This application has been approved and can no longer be changed.");
           navigate("/dashboard", { replace: true });
           return;
         }
@@ -138,6 +140,7 @@ const Application = () => {
         setValues(formValues);
         setSavedFiles({ passport: app.passport || null, docFromCommunityHead: app.docFromCommunityHead || null });
         setRejectionReason(app.status === "rejected" ? (app.rejectionReason ?? "") : null);
+        setInReview(app.status === "pending");
 
         if (!editId) {
           navigate(`/application?id=${encodeURIComponent(app._id)}`, { replace: true });
@@ -226,9 +229,9 @@ const Application = () => {
         return;
       }
       try {
-        // Saving a rejected application sends it back for review (status "pending"), even unchanged.
+        // Saving a paid application sends it (back) for review with status "pending", even unchanged.
         await updateApplication.mutateAsync({ id: applicationId, input: toApplicationInput(values) });
-        toast.success("Application updated and sent back for review.");
+        toast.success(inReview ? "Application updated." : "Application updated and sent back for review.");
         navigate("/dashboard");
       } catch (error) {
         toast.error(getErrorMessage(error, "Could not resubmit your application. Please try again."));
@@ -289,7 +292,14 @@ const Application = () => {
             </div>
           )}
 
-          {applicationId && rejectionReason === null && (
+          {inReview && (
+            <div className="mb-4 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-800" role="status">
+              <p className="font-semibold">This application is waiting for review.</p>
+              <p className="mt-1">Changes you save go to the official reviewing it. You won&apos;t be charged again.</p>
+            </div>
+          )}
+
+          {applicationId && !resubmitting && (
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-sm text-sky-800">
               <span>You are editing your saved application.</span>
               <Link to="/application?new=1" className="font-semibold underline hover:text-sky-950">
@@ -518,7 +528,7 @@ const Application = () => {
               className={`${BUTTON_PRIMARY} w-full py-3`}
             >
               {saving && <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />}
-              {saving ? "Saving..." : resubmitting ? "Save and resubmit for review" : "Save and Continue"}
+              {saving ? "Saving..." : inReview ? "Save changes" : resubmitting ? "Save and resubmit for review" : "Save and Continue"}
             </button>
           </form>
       </div>

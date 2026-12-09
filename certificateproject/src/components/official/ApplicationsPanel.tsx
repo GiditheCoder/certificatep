@@ -188,6 +188,7 @@ const ApplicationsPanel = () => {
           <ul className="divide-y divide-gray-100">
             {rows.map((app) => {
               const reviewable = app.reviewStatus === "pending" || app.reviewStatus === "rejected";
+              const name = app.fullNames || "unknown applicant";
               const content = (
                 <>
                   <Avatar src={passportUrl(app.passport)} name={app.fullNames} />
@@ -206,28 +207,21 @@ const ApplicationsPanel = () => {
                     )}
                   </span>
                   <StatusBadge status={app.reviewStatus} />
-                  <ChevronRight
-                    className={`h-4 w-4 shrink-0 ${reviewable ? "text-gray-300 group-hover:text-green-600" : "invisible"}`}
-                    aria-hidden="true"
-                  />
+                  <ChevronRight className="h-4 w-4 shrink-0 text-gray-300 group-hover:text-green-600" aria-hidden="true" />
                 </>
               );
               return (
                 <li key={app._id}>
-                  {reviewable ? (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        navigate(`/approveapplications?id=${encodeURIComponent(app._id)}`, { state: { application: app } })
-                      }
-                      className="group flex w-full items-center gap-4 px-4 py-3.5 text-left transition hover:bg-green-50/40 sm:px-5"
-                      aria-label={`Review application from ${app.fullNames || "unknown applicant"}`}
-                    >
-                      {content}
-                    </button>
-                  ) : (
-                    <div className="flex items-center gap-4 px-4 py-3.5 sm:px-5">{content}</div>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      navigate(`/approveapplications?id=${encodeURIComponent(app._id)}`, { state: { application: app } })
+                    }
+                    className="group flex w-full items-center gap-4 px-4 py-3.5 text-left transition hover:bg-green-50/40 sm:px-5"
+                    aria-label={reviewable ? `Review application from ${name}` : `View application from ${name}`}
+                  >
+                    {content}
+                  </button>
                 </li>
               );
             })}
