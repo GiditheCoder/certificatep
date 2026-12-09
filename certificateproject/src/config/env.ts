@@ -1,19 +1,18 @@
 /**
- * Typed, validated access to build-time environment variables.
- * Fails fast at startup instead of sending requests to "undefined/api/v1/...".
+ * Typed access to build-time environment variables.
  */
-const required = (name: keyof ImportMetaEnv): string => {
+
+/** The live backend, used when VITE_API_BASE_URL isn't set (for example in Vercel). */
+const DEFAULT_API_BASE_URL = "https://certapp-aae046f75d3f.herokuapp.com";
+
+const withDefault = (name: keyof ImportMetaEnv, fallback: string): string => {
   const value = import.meta.env[name];
-  if (typeof value !== "string" || !value.trim()) {
-    throw new Error(
-      `Missing environment variable ${name}. Copy .env.example to .env locally, or set it in the Vercel project settings.`
-    );
-  }
-  return value.trim().replace(/\/+$/, "");
+  const chosen = typeof value === "string" && value.trim() ? value : fallback;
+  return chosen.trim().replace(/\/+$/, "");
 };
 
 export const env = {
-  apiBaseUrl: required("VITE_API_BASE_URL"),
+  apiBaseUrl: withDefault("VITE_API_BASE_URL", DEFAULT_API_BASE_URL),
 } as const;
 
 /** Backend origin. Legacy screens build URLs from this; new code should use `http` from lib/http. */
