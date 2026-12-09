@@ -209,7 +209,7 @@ const StaffLayout = ({ title, description, actions, back, children, width = "wid
       {/* Phones: floating glass bottom bar. */}
       <nav
         aria-label="Quick sections"
-        className="fixed inset-x-3 bottom-3 z-40 rounded-[22px] border border-white/60 bg-white/70 px-1.5 py-1.5 shadow-[0_8px_30px_rgba(16,24,40,0.12)] backdrop-blur-xl backdrop-saturate-150 lg:hidden"
+        className="fixed inset-x-3 bottom-3 z-40 rounded-[20px] border border-white/60 bg-white/70 p-1 shadow-[0_8px_30px_rgba(16,24,40,0.12)] backdrop-blur-xl backdrop-saturate-150 lg:hidden"
         style={{ marginBottom: "env(safe-area-inset-bottom)" }}
       >
         <ul className="flex items-stretch">
@@ -221,11 +221,11 @@ const StaffLayout = ({ title, description, actions, back, children, width = "wid
                   to={item.to}
                   state={item.state}
                   aria-current={active ? "page" : undefined}
-                  className={`flex flex-col items-center gap-1 rounded-2xl px-1 py-2 text-[11px] font-medium transition ${
+                  className={`flex flex-col items-center gap-0.5 rounded-[14px] px-1 py-1.5 text-[10px] leading-tight font-medium transition ${
                     active ? "bg-green-600 text-white shadow-md shadow-green-600/25" : "text-gray-500 hover:text-gray-900"
                   }`}
                 >
-                  <item.icon className="h-5 w-5" aria-hidden="true" />
+                  <item.icon className="h-[18px] w-[18px]" aria-hidden="true" />
                   <span className="max-w-full truncate">{item.label}</span>
                 </Link>
               </li>
@@ -237,13 +237,13 @@ const StaffLayout = ({ title, description, actions, back, children, width = "wid
                 onClick={() => setSheetOpen(true)}
                 aria-haspopup="dialog"
                 aria-expanded={sheetOpen}
-                className={`flex w-full flex-col items-center gap-1 rounded-2xl px-1 py-2 text-[11px] font-medium transition ${
+                className={`flex w-full flex-col items-center gap-0.5 rounded-[14px] px-1 py-1.5 text-[10px] leading-tight font-medium transition ${
                   allItems.slice(barItems.length).some((item) => isActive(item, pathname, search))
                     ? "bg-green-600 text-white shadow-md shadow-green-600/25"
                     : "text-gray-500 hover:text-gray-900"
                 }`}
               >
-                <LayoutGrid className="h-5 w-5" aria-hidden="true" />
+                <LayoutGrid className="h-[18px] w-[18px]" aria-hidden="true" />
                 More
               </button>
             </li>
@@ -279,7 +279,7 @@ const StaffLayout = ({ title, description, actions, back, children, width = "wid
           </div>
         </header>
 
-        <main className={`mx-auto w-full px-4 pb-28 pt-6 sm:px-6 sm:pt-8 lg:px-8 lg:pb-8 ${width === "narrow" ? "max-w-3xl" : "max-w-7xl"}`}>
+        <main className={`mx-auto w-full px-4 pb-24 pt-6 sm:px-6 sm:pt-8 lg:px-8 lg:pb-8 ${width === "narrow" ? "max-w-3xl" : "max-w-7xl"}`}>
           {back && (
             <Link
               to={back.to}
