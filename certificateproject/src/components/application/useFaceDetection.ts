@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import * as faceapi from "face-api.js";
+import type * as FaceApiModule from "face-api.js";
+
+/** face-api.js is large (~600 kB), so it is fetched with the model instead of with the form. */
+type FaceApi = typeof FaceApiModule;
+let faceApi: Promise<FaceApi> | null = null;
+const loadFaceApi = () => (faceApi ??= import("face-api.js"));
 
 export type FaceModelStatus = "loading" | "ready" | "unavailable";
 
@@ -29,8 +34,8 @@ export const useFaceDetection = () => {
 
   useEffect(() => {
     let active = true;
-    faceapi.nets.tinyFaceDetector
-      .loadFromUri(`${import.meta.env.BASE_URL}models`)
+    loadFaceApi()
+      .then((faceapi) => faceapi.nets.tinyFaceDetector.loadFromUri(`${import.meta.env.BASE_URL}models`))
       .then(() => active && setStatus("ready"))
       .catch(() => active && setStatus("unavailable"));
     return () => {
@@ -45,6 +50,7 @@ export const useFaceDetection = () => {
       const url = URL.createObjectURL(file);
       setChecking(true);
       try {
+        const faceapi = await loadFaceApi();
         const detections = await faceapi.detectAllFaces(await loadImage(url), new faceapi.TinyFaceDetectorOptions());
         const [first] = detections;
         if (!first) return { valid: false, message: "No face detected. Please upload a clear passport photo." };

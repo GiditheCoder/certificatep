@@ -5,7 +5,6 @@ import { ArrowLeft, CheckCircle2, Clock3, Landmark, Loader2 } from "lucide-react
 import { isTransactionComplete, usePartnerTransaction, type TransactionSource } from "@/api/partner";
 import { formatCountdown } from "@/hooks/useCountdown";
 import { isAuthenticated } from "@/lib/session";
-import Toaster from "@/components/ui/Toaster";
 
 export interface TransferDetails {
   /** Application or certificate id the transfer pays for. */
@@ -213,7 +212,6 @@ const Banktransfer = () => {
           {paid && !isVerificationRequest ? "Continue" : "Go to Dashboard"}
         </button>
       </section>
-      <Toaster />
     </main>
   );
 };

@@ -9,7 +9,6 @@ import { getErrorMessage } from "@/lib/http";
 import { homePathFor, isStaffRole } from "@/lib/session";
 import * as rules from "@/lib/validation";
 import PasswordInput from "@/components/ui/PasswordInput";
-import Toaster from "@/components/ui/Toaster";
 
 const schema = z.object({
   email: rules.email,
@@ -139,7 +138,6 @@ const OfficialLogin = () => {
           </form>
         </div>
       </main>
-      <Toaster />
     </div>
   );
 };

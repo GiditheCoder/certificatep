@@ -9,7 +9,6 @@ import { getErrorMessage } from "@/lib/http";
 import { z } from "zod";
 import * as rules from "@/lib/validation";
 import PasswordInput from "@/components/ui/PasswordInput";
-import Toaster from "@/components/ui/Toaster";
 
 const fieldClass = (hasError: boolean) =>
   `rounded-md px-3 py-2 text-sm sm:text-base font-medium w-full focus:outline-none focus:ring-1 pr-10 ${
@@ -162,7 +161,6 @@ const Login = () => {
           </Link>
         </div>
       </div>
-      <Toaster />
     </div>
   );
 };

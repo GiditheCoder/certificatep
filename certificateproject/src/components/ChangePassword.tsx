@@ -10,7 +10,6 @@ import { isStrongPassword } from "@/lib/validation";
 import { getRole, homePathFor } from "@/lib/session";
 import PasswordInput from "@/components/ui/PasswordInput";
 import PasswordRules from "@/components/ui/PasswordRules";
-import Toaster from "@/components/ui/Toaster";
 
 const INITIAL: ChangePasswordInput = { oldPassword: "", newPassword: "", confirmNewPassword: "" };
 
@@ -109,7 +108,6 @@ const ChangePassword = ({ audience = "applicant" }: { audience?: Audience }) => 
           </Link>
         </form>
       </div>
-      <Toaster />
     </div>
   );
 };

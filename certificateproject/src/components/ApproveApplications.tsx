@@ -10,7 +10,6 @@ import { useUser } from "@/context/userContext";
 import { useSignOut } from "@/hooks/useSignOut";
 import { getErrorMessage, toApiError } from "@/lib/http";
 import type { Application, ApplicationStatus } from "@/types/api";
-import Toaster from "@/components/ui/Toaster";
 
 const MIN_REASON = 10;
 
@@ -304,7 +303,6 @@ const ApproveApplications = () => {
           </form>
         </div>
       )}
-      <Toaster />
     </div>
   );
 };

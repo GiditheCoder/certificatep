@@ -6,7 +6,6 @@ import { useRequestVerificationCode } from "@/api/certificates";
 import { useUser } from "@/context/userContext";
 import { getErrorMessage } from "@/lib/http";
 import { email as emailRule } from "@/lib/validation";
-import Toaster from "@/components/ui/Toaster";
 import type { TransferAccount } from "@/types/api";
 
 type Method = "online" | "transfer";
@@ -147,7 +146,6 @@ const CertificateRequest = () => {
           ← Go Back
         </button>
       </form>
-      <Toaster />
     </div>
   );
 };

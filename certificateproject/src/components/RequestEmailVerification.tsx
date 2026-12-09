@@ -6,7 +6,6 @@ import { useUser } from "@/context/userContext";
 import { getErrorMessage } from "@/lib/http";
 import { maskEmail } from "@/lib/maskEmail";
 import VerifyEmailCodeForm from "@/components/auth/VerifyEmailCodeForm";
-import Toaster from "@/components/ui/Toaster";
 
 /** For signed-in applicants whose email is not verified yet: send a code, then enter it. */
 const RequestEmailVerification = () => {
@@ -76,7 +75,6 @@ const RequestEmailVerification = () => {
           </>
         )}
       </div>
-      <Toaster />
     </div>
   );
 };

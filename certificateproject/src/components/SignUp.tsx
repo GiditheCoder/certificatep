@@ -11,7 +11,6 @@ import { rememberPendingSignup } from "@/lib/pendingSignup";
 import * as rules from "@/lib/validation";
 import PasswordInput from "@/components/ui/PasswordInput";
 import PasswordRules from "@/components/ui/PasswordRules";
-import Toaster from "@/components/ui/Toaster";
 
 const INITIAL: Required<SignupInput> = {
   firstName: "",
@@ -205,7 +204,6 @@ const SignUp = () => {
           </p>
         </form>
       </div>
-      <Toaster />
     </div>
   );
 };

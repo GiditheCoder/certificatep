@@ -6,7 +6,6 @@ import Bg from "../images/Bg.png";
 import { useApplication } from "@/api/applications";
 import { getErrorMessage } from "@/lib/http";
 import ApplicantHeader from "@/components/layout/ApplicantHeader";
-import Toaster from "@/components/ui/Toaster";
 import ApplicationSteps from "./application/ApplicationSteps";
 import PaymentMethodModal from "./application/PaymentMethodModal";
 import type { Application } from "@/types/api";
@@ -223,7 +222,6 @@ const ApplicationReview = () => {
         applicationId={id}
         onClose={() => setPaymentOpen(false)}
       />
-      <Toaster />
     </div>
   );
 };

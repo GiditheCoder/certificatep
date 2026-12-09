@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
 import StateLogo from "@/images/owode.jpeg";
-import Toaster from "@/components/ui/Toaster";
 
 const SMALL_SCREEN_QUERY = "(max-width: 420px)";
 
@@ -58,7 +57,6 @@ const CertificateShell = ({ headerAside, warnOnSmallScreens = false, children }:
       {headerAside && <div className="hidden sm:block text-right leading-tight text-sm">{headerAside}</div>}
     </header>
     <main className="flex flex-col items-center flex-grow mt-24 px-3 sm:px-6 pb-10">{children}</main>
-    <Toaster />
   </div>
 );
 

@@ -8,7 +8,6 @@ import { getErrorMessage } from "@/lib/http";
 import { maskEmail } from "@/lib/maskEmail";
 import { takePendingSignup } from "@/lib/pendingSignup";
 import VerifyEmailCodeForm from "@/components/auth/VerifyEmailCodeForm";
-import Toaster from "@/components/ui/Toaster";
 
 /**
  * Shown right after sign-up: enter the code emailed to the new account.
@@ -86,7 +85,6 @@ const VerifyEmail = () => {
           <VerifyEmailCodeForm email={email} onVerified={handleVerified} onResend={handleResend} />
         )}
       </div>
-      <Toaster />
     </div>
   );
 };

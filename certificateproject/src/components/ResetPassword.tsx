@@ -11,7 +11,6 @@ import OtpInput from "@/components/ui/OtpInput";
 import { OTP_LENGTH, emptyOtp, focusFirstOtpBox } from "@/components/ui/otp";
 import PasswordInput from "@/components/ui/PasswordInput";
 import PasswordRules from "@/components/ui/PasswordRules";
-import Toaster from "@/components/ui/Toaster";
 
 const OTP_LIFETIME_SECONDS = 10 * 60;
 const INVALID_OTP =
@@ -217,7 +216,6 @@ const ResetPassword = ({ audience = "applicant" }: { audience?: Audience }) => {
           {resetPassword.isPending ? "Resetting..." : "Set New Password"}
         </button>
       </div>
-      <Toaster />
     </div>
   );
 };

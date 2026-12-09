@@ -13,7 +13,6 @@ import { useUser } from "@/context/userContext";
 import { useObjectUrl } from "@/hooks/useObjectUrl";
 import { getErrorMessage } from "@/lib/http";
 import ApplicantHeader from "@/components/layout/ApplicantHeader";
-import Toaster from "@/components/ui/Toaster";
 import ApplicationSteps from "./application/ApplicationSteps";
 import { useFaceDetection } from "./application/useFaceDetection";
 import {
@@ -485,7 +484,6 @@ const Application = () => {
           </form>
         </div>
       </div>
-      <Toaster />
     </div>
   );
 };

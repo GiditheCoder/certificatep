@@ -12,7 +12,6 @@ import { certificatesApi } from "@/api/certificates";
 import { queryKeys } from "@/api/queryKeys";
 import { useUser } from "@/context/userContext";
 import ApplicantHeader from "@/components/layout/ApplicantHeader";
-import Toaster from "@/components/ui/Toaster";
 import type { Application } from "@/types/api";
 
 type Tab = "noapplication" | "pending" | "approved";
@@ -292,7 +291,6 @@ const Dashboard = () => {
           </>
         )}
       </main>
-      <Toaster />
     </div>
   );
 };

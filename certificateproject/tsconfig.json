@@ -13,10 +13,6 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
 
-    // Existing .jsx screens are imported as-is and type-checked only once ported to .tsx.
-    "allowJs": true,
-    "checkJs": false,
-
     "isolatedModules": true,
     "resolveJsonModule": true,
     "skipLibCheck": true,

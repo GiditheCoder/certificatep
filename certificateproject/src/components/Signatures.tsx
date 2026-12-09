@@ -10,7 +10,6 @@ import { useObjectUrl } from "@/hooks/useObjectUrl";
 import { getErrorMessage, toApiError } from "@/lib/http";
 import { getRole, homePathFor } from "@/lib/session";
 import * as rules from "@/lib/validation";
-import Toaster from "@/components/ui/Toaster";
 
 type SignatureField = "chairmanSignature" | "secretarySignature";
 const MAX_SIGNATURE_BYTES = 2 * 1024 * 1024;
@@ -256,7 +255,6 @@ const Signatures = () => {
           </div>
         </form>
       )}
-      <Toaster />
     </div>
   );
 };

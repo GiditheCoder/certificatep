@@ -1,34 +1,38 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import PageLoader from "@/components/ui/PageLoader";
 import AppProviders from "./AppProviders";
 import RequireAuth from "./RequireAuth";
 import SessionExpiryHandler from "./SessionExpiryHandler";
 
+// The landing page loads with the app; every other screen is fetched when first opened.
 import Home from "@/components/Home";
-import SignUp from "@/components/SignUp";
-import Login from "@/components/Login";
-import ForgotPassword from "@/components/ForgotPassword";
-import ChangePassword from "@/components/ChangePassword";
-import Dashboard from "@/components/Dashboard";
-import Application from "@/components/Application";
-import ApplicationReview from "@/components/ApplicationReview";
-import Successful from "@/components/Successful";
-import Banktransfer from "@/components/Banktransfer";
-import ResetPassword from "@/components/ResetPassword";
-import Role from "@/components/Role";
-import OfficialLogin from "@/components/OfficialLogin";
-import OfficialSignUp from "@/components/OfficialSignUp";
-import VerifyEmail from "@/components/VerifyEmail";
-import RequestEmailVerification from "@/components/RequestEmailVerification";
-import OfficialScreen from "@/components/OfficialScreen";
-import ApproveApplications from "@/components/ApproveApplications";
-import ApprovedCertificate from "@/components/ApprovedCertificate";
-import VerifyCertificate from "@/components/VerifyCertificate";
-import CertValidation from "@/components/CertValidation";
-import CertificateConfirmation from "@/components/CertificateConfirmation";
-import CertificateRequest from "@/components/CertificateRequest";
-import Signatures from "@/components/Signatures";
-import AdminSpec from "@/components/AdminSpec";
-import DownloadReport from "@/components/DownloadReport";
+
+const SignUp = lazy(() => import("@/components/SignUp"));
+const Login = lazy(() => import("@/components/Login"));
+const ForgotPassword = lazy(() => import("@/components/ForgotPassword"));
+const ChangePassword = lazy(() => import("@/components/ChangePassword"));
+const Dashboard = lazy(() => import("@/components/Dashboard"));
+const Application = lazy(() => import("@/components/Application"));
+const ApplicationReview = lazy(() => import("@/components/ApplicationReview"));
+const Successful = lazy(() => import("@/components/Successful"));
+const Banktransfer = lazy(() => import("@/components/Banktransfer"));
+const ResetPassword = lazy(() => import("@/components/ResetPassword"));
+const Role = lazy(() => import("@/components/Role"));
+const OfficialLogin = lazy(() => import("@/components/OfficialLogin"));
+const OfficialSignUp = lazy(() => import("@/components/OfficialSignUp"));
+const VerifyEmail = lazy(() => import("@/components/VerifyEmail"));
+const RequestEmailVerification = lazy(() => import("@/components/RequestEmailVerification"));
+const OfficialScreen = lazy(() => import("@/components/OfficialScreen"));
+const ApproveApplications = lazy(() => import("@/components/ApproveApplications"));
+const ApprovedCertificate = lazy(() => import("@/components/ApprovedCertificate"));
+const VerifyCertificate = lazy(() => import("@/components/VerifyCertificate"));
+const CertValidation = lazy(() => import("@/components/CertValidation"));
+const CertificateConfirmation = lazy(() => import("@/components/CertificateConfirmation"));
+const CertificateRequest = lazy(() => import("@/components/CertificateRequest"));
+const Signatures = lazy(() => import("@/components/Signatures"));
+const AdminSpec = lazy(() => import("@/components/AdminSpec"));
+const DownloadReport = lazy(() => import("@/components/DownloadReport"));
 
 const STAFF = ["admin", "super_admin"] as const;
 
@@ -36,6 +40,7 @@ const App = () => (
   <AppProviders>
     <BrowserRouter>
       <SessionExpiryHandler />
+      <Suspense fallback={<PageLoader />}>
       <Routes>
         {/* ---------- Public ---------- */}
         <Route path="/" element={<Home />} />
@@ -92,6 +97,7 @@ const App = () => (
           <Route path="/downloadreport" element={<DownloadReport />} />
         </Route>
       </Routes>
+      </Suspense>
     </BrowserRouter>
   </AppProviders>
 );

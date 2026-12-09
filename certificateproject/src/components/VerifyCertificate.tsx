@@ -10,7 +10,6 @@ import {
 } from "@/api/certificates";
 import { useSignatory } from "@/api/signatory";
 import { getErrorMessage } from "@/lib/http";
-import Toaster from "@/components/ui/Toaster";
 import CertificateShell from "./certificate/CertificateShell";
 import CertificateDocument from "./certificate/CertificateDocument";
 import { downloadCertificatePdf } from "./certificate/downloadCertificatePdf";
@@ -188,7 +187,6 @@ const VerifyCertificate = () => {
           </form>
         </div>
       </main>
-      <Toaster />
     </div>
   );
 };

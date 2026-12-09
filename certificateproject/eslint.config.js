@@ -17,6 +17,7 @@ const shared = {
 export default defineConfig([
   globalIgnores(['dist']),
   {
+    // Config files only: all app code is TypeScript.
     files: ['**/*.{js,jsx}'],
     ...shared,
     rules: {

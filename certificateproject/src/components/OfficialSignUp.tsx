@@ -7,7 +7,6 @@ import { useLgas } from "@/api/locations";
 import { useFormFields } from "@/hooks/useFormFields";
 import { getErrorMessage } from "@/lib/http";
 import * as rules from "@/lib/validation";
-import Toaster from "@/components/ui/Toaster";
 
 const INITIAL: RegisterAdminInput = {
   firstName: "",
@@ -151,7 +150,6 @@ const OfficialSignUp = () => {
           </button>
         </form>
       </div>
-      <Toaster />
     </div>
   );
 };
