@@ -1,14 +1,27 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { http, toFormData, unwrap } from "@/lib/http";
+import { http, toApiError, toFormData, unwrap } from "@/lib/http";
 import { queryKeys } from "./queryKeys";
 import type { Signatory, SignatoryInput } from "@/types/api";
 
 const FILE_FIELDS = ["chairmanSignature", "secretarySignature"] as const;
+const NOT_FOUND = /(does not exist|not found)/i;
 
 // ---------------------------------------------------------------- requests  (/signatory/*)
 
 export const signatoryApi = {
-  get: (lga: string) => unwrap<Signatory>(http.get(`/signatory/${encodeURIComponent(lga)}`)),
+  /**
+   * The LGA's signatory, or null when none has been created yet. The backend answers that case
+   * with an error ("Signatory does not exist"), not always a 404, so both are treated as "none".
+   */
+  get: async (lga: string): Promise<Signatory | null> => {
+    try {
+      return await unwrap<Signatory>(http.get(`/signatory/${encodeURIComponent(lga)}`));
+    } catch (error) {
+      const apiError = toApiError(error);
+      if (apiError.status === 404 || NOT_FOUND.test(apiError.message)) return null;
+      throw error;
+    }
+  },
   register: (input: SignatoryInput) => unwrap<Signatory>(http.post("/signatory", toFormData(input, FILE_FIELDS))),
   update: (input: SignatoryInput) => unwrap<Signatory>(http.put("/signatory", toFormData(input, FILE_FIELDS))),
   remove: (lga: string) => unwrap<unknown>(http.delete(`/signatory/${encodeURIComponent(lga)}`)),

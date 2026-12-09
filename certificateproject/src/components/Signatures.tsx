@@ -7,7 +7,7 @@ import StateLogo from "../images/owode.jpeg";
 import { useDeleteSignatory, useRegisterSignatory, useSignatory, useUpdateSignatory } from "@/api/signatory";
 import { useUser } from "@/context/userContext";
 import { useObjectUrl } from "@/hooks/useObjectUrl";
-import { getErrorMessage, toApiError } from "@/lib/http";
+import { getErrorMessage } from "@/lib/http";
 import { getRole, homePathFor } from "@/lib/session";
 import * as rules from "@/lib/validation";
 
@@ -91,8 +91,7 @@ const Signatures = () => {
   const home = role ? homePathFor(role) : "/officialscreen";
 
   const signatory = useSignatory(lga || undefined);
-  const notFound = signatory.isError && toApiError(signatory.error).status === 404;
-  const existing = signatory.data && !notFound ? signatory.data : null;
+  const existing = signatory.data ?? null;
 
   const register = useRegisterSignatory();
   const update = useUpdateSignatory();
@@ -186,7 +185,7 @@ const Signatures = () => {
         <p role="status" className="flex items-center gap-2 text-sm text-gray-600">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Loading signatory...
         </p>
-      ) : signatory.isError && !notFound ? (
+      ) : signatory.isError ? (
         <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {getErrorMessage(signatory.error, "Could not load the signatory. Please refresh the page.")}
         </p>

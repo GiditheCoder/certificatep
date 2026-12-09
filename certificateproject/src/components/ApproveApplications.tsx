@@ -8,7 +8,7 @@ import { useSignatory } from "@/api/signatory";
 import { API_BASE_URL } from "@/config/env";
 import { useUser } from "@/context/userContext";
 import { useSignOut } from "@/hooks/useSignOut";
-import { getErrorMessage, toApiError } from "@/lib/http";
+import { getErrorMessage } from "@/lib/http";
 import type { Application, ApplicationStatus } from "@/types/api";
 
 const MIN_REASON = 10;
@@ -39,10 +39,7 @@ const useSignatureReady = (lga: string) => {
   const signatory = useSignatory(lga || undefined);
   if (!lga) return { state: "missing" as const, retry: () => undefined };
   if (signatory.isLoading) return { state: "loading" as const, retry: () => undefined };
-  if (signatory.isError) {
-    const missing = toApiError(signatory.error).status === 404;
-    return { state: missing ? ("missing" as const) : ("error" as const), retry: () => void signatory.refetch() };
-  }
+  if (signatory.isError) return { state: "error" as const, retry: () => void signatory.refetch() };
   const ready = Boolean(signatory.data?.chairmanSignature || signatory.data?.secretarySignature);
   return { state: ready ? ("ready" as const) : ("missing" as const), retry: () => undefined };
 };
