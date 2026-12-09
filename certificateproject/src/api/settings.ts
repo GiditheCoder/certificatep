@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { http, toFormData, unwrap } from "@/lib/http";
+import { http, toApiError, toFormData, unwrap } from "@/lib/http";
 import { env } from "@/config/env";
 import { queryKeys } from "./queryKeys";
 import type { PaymentSettings } from "@/types/api";
@@ -13,7 +13,13 @@ const LOGO_FIELD = "logo";
  * Blob URLs returned here must be revoked by the caller.
  */
 const fetchLgaLogoUrl = async (lga: string): Promise<string | null> => {
-  const response = await http.get<Blob>(`/lga-logo/${encodeURIComponent(lga)}`, { responseType: "blob" });
+  let response;
+  try {
+    response = await http.get<Blob>(`/lga-logo/${encodeURIComponent(lga)}`, { responseType: "blob" });
+  } catch (error) {
+    if (toApiError(error).status === 404) return null; // no logo stored yet
+    throw error;
+  }
   const contentType = String(response.headers["content-type"] ?? response.data.type ?? "").toLowerCase();
   if (contentType.startsWith("image/")) return URL.createObjectURL(response.data);
 
@@ -25,15 +31,26 @@ const fetchLgaLogoUrl = async (lga: string): Promise<string | null> => {
   return /^(https?:|data:|blob:)/i.test(logo) ? logo : new URL(logo, `${env.apiBaseUrl}/`).toString();
 };
 
+/** The settings come either at the top level or under `settings` (UNCONFIRMED; the old screen handled both). */
+const pickSettings = (data: { settings?: PaymentSettings } | PaymentSettings): PaymentSettings =>
+  ("settings" in data && data.settings ? data.settings : data) as PaymentSettings;
+
 // ---------------------------------------------------------------- requests  (/settings/*, /lga-logo/*)
 
 export const settingsApi = {
-  getFees: () => unwrap<PaymentSettings>(http.get("/settings/payment")),
-  updateFees: (input: PaymentSettings) => unwrap<PaymentSettings>(http.patch("/settings/payment", input)),
+  getFees: async () => pickSettings(await unwrap(http.get("/settings/payment"))),
+  updateFees: async (input: PaymentSettings) => pickSettings(await unwrap(http.patch("/settings/payment", input))),
 
   getLgaLogoUrl: fetchLgaLogoUrl,
-  uploadLgaLogo: ({ lga, file }: { lga: string; file: File }) =>
-    unwrap<unknown>(http.patch(`/lga-logo/${encodeURIComponent(lga)}`, toFormData({ [LOGO_FIELD]: file }, [LOGO_FIELD]))),
+  /** PUT stores a first logo; PATCH replaces an existing one. */
+  uploadLgaLogo: ({ lga, file, replace }: { lga: string; file: File; replace: boolean }) =>
+    unwrap<unknown>(
+      http.request({
+        method: replace ? "patch" : "put",
+        url: `/lga-logo/${encodeURIComponent(lga)}`,
+        data: toFormData({ [LOGO_FIELD]: file }, [LOGO_FIELD]),
+      })
+    ),
   deleteLgaLogo: (lga: string) => unwrap<unknown>(http.delete(`/lga-logo/${encodeURIComponent(lga)}`)),
 };
 

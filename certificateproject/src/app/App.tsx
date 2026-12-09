@@ -26,8 +26,7 @@ import VerifyCertificate from "@/components/VerifyCertificate";
 import CertValidation from "@/components/CertValidation";
 import CertificateConfirmation from "@/components/CertificateConfirmation";
 import CertificateRequest from "@/components/CertificateRequest";
-import Signatures from "@/components/Signatures.jsx";
-import UpdateSignatory from "@/components/UpdateSignatory.jsx";
+import Signatures from "@/components/Signatures";
 import AdminScreen from "@/components/AdminScreen.jsx";
 import AdminSpec from "@/components/AdminSpec.jsx";
 import DownloadReport from "@/components/DownloadReport.jsx";
@@ -87,7 +86,8 @@ const App = () => (
           <Route path="/officialchangepassword" element={<ChangePassword audience="staff" />} />
           <Route path="/approveapplications" element={<ApproveApplications />} />
           <Route path="/signatures" element={<Signatures />} />
-          <Route path="/update-signatory" element={<UpdateSignatory />} />
+          {/* Old link: editing now happens on the same page. */}
+          <Route path="/update-signatory" element={<Signatures />} />
           <Route path="/downloadreport" element={<DownloadReport />} />
           {/* Known bug (pre-existing): these are sub-views of AdminSpec and need its callbacks;
               opened directly, their Back/Apply/Filter buttons throw. Fix or remove in phase 4. */}
