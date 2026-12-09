@@ -68,9 +68,9 @@ const ApproveApplications = () => {
 
   const canReview = signature.state === "ready" && application?.status === "pending" && !review.isPending;
 
-  const submitReview = async (approve: boolean, rejectionReason?: string) => {
+  const submitReview = async (approve: boolean, rejectionReason = "") => {
     try {
-      await review.mutateAsync({ id, approve, rejectionReason });
+      await review.mutateAsync(approve ? { id, approve: true } : { id, approve: false, rejectionReason });
       toast.success(approve ? "Application approved." : "Application rejected.");
       setTimeout(() => navigate("/officialscreen"), 1200);
       return true;

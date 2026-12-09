@@ -17,12 +17,10 @@ export interface RegisterAdminInput {
   phone: string;
 }
 
-export interface ReviewApplicationInput {
-  id: string;
-  approve: boolean;
-  /** Required when rejecting. */
-  rejectionReason?: string;
-}
+/** Approve with no reason, or reject with a required reason. */
+export type ReviewApplicationInput =
+  | { id: string; approve: true }
+  | { id: string; approve: false; rejectionReason: string };
 
 export interface ApplicationReportInput {
   email: string;
@@ -89,13 +87,18 @@ export const adminApi = {
     );
     return ("application" in data && data.application ? data.application : data) as Application;
   },
-  reviewApplication: ({ id, approve, rejectionReason }: ReviewApplicationInput) =>
-    unwrap<unknown>(
-      // The reason is only sent when rejecting; an approval has no body fields.
-      http.post(`/admin/application/${encodeURIComponent(id)}`, approve ? {} : { rejectionReason: rejectionReason ?? "" }, {
-        params: { approve },
-      })
-    ),
+  /** `rejectionReason` is sent only when rejecting, and a rejection without one is refused. */
+  reviewApplication: async (input: ReviewApplicationInput) => {
+    let body: { rejectionReason?: string } = {};
+    if (!input.approve) {
+      const rejectionReason = input.rejectionReason.trim();
+      if (!rejectionReason) throw new Error("A reason is required to reject an application.");
+      body = { rejectionReason };
+    }
+    return unwrap<unknown>(
+      http.post(`/admin/application/${encodeURIComponent(input.id)}`, body, { params: { approve: input.approve } })
+    );
+  },
 
   summary: async (params: { state?: string; lga?: string }) =>
     (await unwrap<{ summary: ApplicationSummary }>(http.get("/admin/summary/application", { params }))).summary,
