@@ -3,8 +3,11 @@ import { useCallback, useEffect, useState } from "react";
 /** "MM:SS" for a number of seconds. */
 export const formatCountdown = (seconds: number): string => {
   const safe = Math.max(0, Math.floor(seconds));
-  const minutes = Math.floor(safe / 60);
-  return `${String(minutes).padStart(2, "0")}:${String(safe % 60).padStart(2, "0")}`;
+  const pad = (value: number) => String(value).padStart(2, "0");
+  const hours = Math.floor(safe / 3600);
+  const minutes = Math.floor((safe % 3600) / 60);
+  // "2:51:21" past an hour (a bank-transfer account lasts hours), "04:59" under it.
+  return hours > 0 ? `${hours}:${pad(minutes)}:${pad(safe % 60)}` : `${pad(minutes)}:${pad(safe % 60)}`;
 };
 
 /**

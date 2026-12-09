@@ -61,6 +61,7 @@ const CertificateRequest = () => {
               accountName: account.accountName,
               accountNumber: account.accountNumber,
               expiryDateTime: account.expiryDateTime || account.expiryTime,
+              amount: account.amount,
             },
           },
         });

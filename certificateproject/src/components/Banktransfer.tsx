@@ -25,7 +25,19 @@ export interface TransferDetails {
   accountName: string;
   /** "YYYY-MM-DD HH:mm:ss", "HH:mm:ss" (today) or any Date-parsable string. */
   expiryDateTime?: string;
+  /** Naira to transfer, when the backend returns it. */
+  amount?: number | string;
 }
+
+/** Used when the backend doesn't return the amount: the standard fees. */
+const DEFAULT_TRANSFER_AMOUNT = { verification: 2000, certificate: 7000 } as const;
+
+const naira = new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 });
+
+const toAmount = (value: number | string | undefined) => {
+  const parsed = typeof value === "string" ? Number(value.replace(/[^\d.]/g, "")) : value;
+  return parsed !== undefined && Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+};
 
 interface BankTransferState {
   transferDetails?: TransferDetails;
@@ -79,6 +91,9 @@ const Banktransfer = () => {
     ? "certificate"
     : "application";
   const sourceId = transferDetails?.sourceId ?? transferDetails?.applicationId;
+  const amount =
+    toAmount(transferDetails?.amount) ??
+    (isVerificationRequest ? DEFAULT_TRANSFER_AMOUNT.verification : DEFAULT_TRANSFER_AMOUNT.certificate);
 
   const expiry = parseExpiry(transferDetails?.expiryDateTime);
   const [secondsLeft, setSecondsLeft] = useState(() => secondsUntil(expiry));
@@ -179,6 +194,16 @@ const Banktransfer = () => {
               </dd>
             </div>
           )}
+          <div className="rounded-lg bg-white/70 p-3 ring-1 ring-inset ring-green-200">
+            <dt className="mb-1 text-gray-600">
+              {isVerificationRequest ? "Amount (verification code)" : "Amount (certificate)"}
+            </dt>
+            <dd className="flex items-center justify-center gap-2 sm:justify-start">
+              <span className="text-2xl font-bold tracking-wide">{naira.format(amount)}</span>
+              <CopyButton value={String(amount)} label="Amount" />
+            </dd>
+            <p className="mt-1 text-xs text-gray-500">Transfer this exact amount.</p>
+          </div>
           <div>
             <dt className="mb-1 text-gray-600">Account name</dt>
             <dd className="break-words font-semibold">

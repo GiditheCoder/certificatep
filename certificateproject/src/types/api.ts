@@ -106,6 +106,8 @@ export interface TransferAccount {
   accountName: string;
   expiryDateTime?: string;
   expiryTime?: string;
+  /** Naira to transfer. Not always returned yet; the transfer page falls back to the standard fee. */
+  amount?: number | string;
 }
 
 export type PaymentInitiation =
