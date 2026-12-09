@@ -20,10 +20,6 @@ import OfficialSignUp from "@/components/OfficialSignUp";
 import VerifyEmail from "@/components/VerifyEmail";
 import RequestEmailVerification from "@/components/RequestEmailVerification";
 import OfficialScreen from "@/components/OfficialScreen.jsx";
-import OfficialChangePassword from "@/components/OfficialChangePassword.jsx";
-import OfficialForgotPassword from "@/components/OfficialForgotPassword.jsx";
-import OfficialResetPassword from "@/components/OfficialResetPassword.jsx";
-import OfficialResendOtp from "@/components/OfficialResendOtp.jsx";
 import ApproveApplications from "@/components/ApproveApplications.jsx";
 import ApprovedCertificate from "@/components/ApprovedCertificate";
 import VerifyCertificate from "@/components/VerifyCertificate";
@@ -59,13 +55,10 @@ const App = () => (
         <Route path="/cert-validation" element={<CertValidation />} />
         <Route path="/certificate-confirmation/:ref" element={<CertificateConfirmation />} />
 
-        {/* Staff auth pages (OfficialLogin links to change-password before sign-in). */}
+        {/* Staff auth pages (the password pages are shared with applicants). */}
         <Route path="/official" element={<OfficialLogin />} />
-        <Route path="/officialsignup" element={<OfficialSignUp />} />
-        <Route path="/officialchangepassword" element={<OfficialChangePassword />} />
-        <Route path="/officialforgotpassword" element={<OfficialForgotPassword />} />
-        <Route path="/officialresendotp" element={<OfficialResendOtp />} />
-        <Route path="/officialresetpassword" element={<OfficialResetPassword />} />
+        <Route path="/officialforgotpassword" element={<ForgotPassword audience="staff" />} />
+        <Route path="/officialresetpassword" element={<ResetPassword audience="staff" />} />
 
         {/* ---------- Applicants ---------- */}
         <Route element={<RequireAuth allow={["applicant"]} />}>
@@ -82,10 +75,16 @@ const App = () => (
           <Route path="/certificate/:id" element={<ApprovedCertificate />} />
         </Route>
 
+        {/* ---------- Super admins ---------- */}
+        <Route element={<RequireAuth allow={["super_admin"]} />}>
+          <Route path="/officialsignup" element={<OfficialSignUp />} />
+        </Route>
+
         {/* ---------- Staff (admin + super admin) ---------- */}
         {/* TODO(phase 4): restrict super-admin-only screens once their role rules are confirmed. */}
         <Route element={<RequireAuth allow={STAFF} />}>
           <Route path="/officialscreen" element={<OfficialScreen />} />
+          <Route path="/officialchangepassword" element={<ChangePassword audience="staff" />} />
           <Route path="/approveapplications" element={<ApproveApplications />} />
           <Route path="/signatures" element={<Signatures />} />
           <Route path="/update-signatory" element={<UpdateSignatory />} />

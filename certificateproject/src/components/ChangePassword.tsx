@@ -2,10 +2,12 @@ import type { FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import Bg from "../images/Bg.png";
-import { useChangePassword, type ChangePasswordInput } from "@/api/auth";
+import type { ChangePasswordInput } from "@/api/auth";
+import { AUDIENCE_ROUTES, useChangePasswordFor, type Audience } from "@/components/auth/audience";
 import { useFormFields } from "@/hooks/useFormFields";
 import { getErrorMessage } from "@/lib/http";
 import { isStrongPassword } from "@/lib/validation";
+import { getRole, homePathFor } from "@/lib/session";
 import PasswordInput from "@/components/ui/PasswordInput";
 import PasswordRules from "@/components/ui/PasswordRules";
 import Toaster from "@/components/ui/Toaster";
@@ -18,9 +20,12 @@ const FIELDS = [
   { name: "confirmNewPassword", label: "Confirm New Password", autoComplete: "new-password" },
 ] as const;
 
-const ChangePassword = () => {
+const ChangePassword = ({ audience = "applicant" }: { audience?: Audience }) => {
+  const role = getRole();
+  // Staff go back to their own home: super admins and officials have different ones.
+  const home = audience === "staff" && role ? homePathFor(role) : AUDIENCE_ROUTES[audience].home;
   const navigate = useNavigate();
-  const changePassword = useChangePassword();
+  const changePassword = useChangePasswordFor(audience);
   const { values, errors, handleChange, reset, validate } = useFormFields(INITIAL);
 
   const handleSubmit = async (event: FormEvent) => {
@@ -46,7 +51,7 @@ const ChangePassword = () => {
       await changePassword.mutateAsync(values);
       toast.success("Password changed successfully.");
       reset();
-      setTimeout(() => navigate("/dashboard"), 1500);
+      setTimeout(() => navigate(home), 1500);
     } catch (error) {
       toast.error(
         getErrorMessage(error, "Unable to change password. Check your current password and try again.")
@@ -97,10 +102,10 @@ const ChangePassword = () => {
             {changePassword.isPending ? "Changing..." : "Change Password"}
           </button>
           <Link
-            to="/dashboard"
+            to={home}
             className="block w-full text-center text-sm font-medium text-gray-600 hover:text-[#11860F]"
           >
-            Back to Dashboard
+            Back
           </Link>
         </form>
       </div>

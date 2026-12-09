@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import Bg from "../images/Bg.png";
-import { useResendOtp, useResetPassword } from "@/api/auth";
+import { AUDIENCE_ROUTES, useResendOtpFor, useResetPasswordFor, type Audience } from "@/components/auth/audience";
 import { useCountdown } from "@/hooks/useCountdown";
 import { getErrorMessage } from "@/lib/http";
 import { maskEmail } from "@/lib/maskEmail";
@@ -29,12 +29,13 @@ const passwordClass = (mismatch: boolean) =>
     mismatch ? "border-red-500 focus:border-red-500" : "border-[#3c3c51] focus:border-green-600"
   }`;
 
-const ResetPassword = () => {
+const ResetPassword = ({ audience = "applicant" }: { audience?: Audience }) => {
+  const routes = AUDIENCE_ROUTES[audience];
   const navigate = useNavigate();
   const location = useLocation();
   const email = (location.state as { email?: string } | null)?.email ?? "";
-  const resetPassword = useResetPassword();
-  const resendOtp = useResendOtp();
+  const resetPassword = useResetPasswordFor(audience);
+  const resendOtp = useResendOtpFor(audience);
   const countdown = useCountdown(OTP_LIFETIME_SECONDS);
   const otpRef = useRef<HTMLDivElement>(null);
 
@@ -102,7 +103,7 @@ const ResetPassword = () => {
       setNewPassword("");
       setConfirmPassword("");
       countdown.stop();
-      setTimeout(() => navigate("/login"), 1000);
+      setTimeout(() => navigate(routes.login), 1000);
     } catch (error) {
       const text = getErrorMessage(error, "Failed to reset password. Try again.");
       if (INVALID_OTP.test(text)) rejectOtp("Invalid OTP. Please check the code and try again.");

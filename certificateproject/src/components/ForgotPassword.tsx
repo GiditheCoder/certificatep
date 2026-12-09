@@ -1,15 +1,16 @@
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import Bg from "../images/Bg.png";
-import { useForgotPassword } from "@/api/auth";
+import { AUDIENCE_ROUTES, useForgotPasswordFor, type Audience } from "@/components/auth/audience";
 import { ApiError } from "@/lib/http";
 import { email as emailRule } from "@/lib/validation";
 
-const ForgotPassword = () => {
+const ForgotPassword = ({ audience = "applicant" }: { audience?: Audience }) => {
+  const routes = AUDIENCE_ROUTES[audience];
   const navigate = useNavigate();
   const location = useLocation();
   const prefilledEmail = (location.state as { email?: string } | null)?.email ?? "";
-  const forgotPassword = useForgotPassword();
+  const forgotPassword = useForgotPasswordFor(audience);
 
   const [email, setEmail] = useState(prefilledEmail);
   const [emailError, setEmailError] = useState("");
@@ -28,7 +29,7 @@ const ForgotPassword = () => {
     try {
       await forgotPassword.mutateAsync({ email: checked.data });
       setMessage({ type: "success", text: "Password reset code sent to your email." });
-      setTimeout(() => navigate("/resetpassword", { state: { email: checked.data } }), 1000);
+      setTimeout(() => navigate(routes.reset, { state: { email: checked.data } }), 1000);
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) setEmailError("Email not registered.");
       else setMessage({ type: "error", text: "Error sending reset code. Please try again." });
@@ -87,7 +88,7 @@ const ForgotPassword = () => {
 
         <div className="mt-6">
           <Link
-            to="/login"
+            to={routes.login}
             className="flex items-center justify-center font-medium text-[#475467] text-sm hover:underline"
           >
             ← Back to Login
