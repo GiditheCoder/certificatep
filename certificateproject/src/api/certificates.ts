@@ -1,13 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { http, unwrap } from "@/lib/http";
 import { queryKeys } from "./queryKeys";
-import type { Certificate, PaymentInitiation } from "@/types/api";
+import type { Certificate, PaymentInitiation, VerifiedCertificate } from "@/types/api";
 
 const pickCertificate = (data: { certificate?: Certificate } | Certificate): Certificate =>
   ("certificate" in data && data.certificate ? data.certificate : data) as Certificate;
 
 const pickCertificates = (data: { certificates?: Certificate[] } | Certificate[]): Certificate[] =>
   Array.isArray(data) ? data : (data.certificates ?? []);
+
+/** Verification endpoints return `{ certificate }` or the certificate itself. */
+const pickVerified = (data: { certificate?: VerifiedCertificate } | VerifiedCertificate): VerifiedCertificate =>
+  ("certificate" in data && data.certificate ? data.certificate : data) as VerifiedCertificate;
 
 // ---------------------------------------------------------------- requests  (/certificate*)
 
@@ -38,8 +42,12 @@ export const certificatesApi = {
       )
     ),
 
-  verifyCode: (code: string) => unwrap<{ ref: string }>(http.get("/certificate/verify", { params: { code } })),
-  verifyHash: (hash: string) => unwrap<unknown>(http.get(`/certificate/verify-hash/${encodeURIComponent(hash)}`)),
+  /** Public: checks a one-time verification code. */
+  verifyCode: async (code: string) =>
+    pickVerified(await unwrap(http.get("/certificate/verify", { params: { code } }))),
+  /** Public: checks the hash encoded in a certificate's QR code. */
+  verifyHash: async (hash: string) =>
+    pickVerified(await unwrap(http.get(`/certificate/verify-hash/${encodeURIComponent(hash)}`))),
   nullifyVerification: (ref: string) =>
     unwrap<unknown>(http.delete("/certificate/nullify-verification", { params: { ref } })),
 
@@ -76,18 +84,15 @@ export const useCertificateByApplication = (applicationId: string | undefined) =
     enabled: Boolean(applicationId),
   });
 
-export const useVerifyCertificateCode = (code: string | undefined) =>
-  useQuery({
-    queryKey: queryKeys.certificates.verifyCode(code ?? ""),
-    queryFn: () => certificatesApi.verifyCode(code!),
-    enabled: Boolean(code),
-  });
+/** A mutation, not a query: codes are single-use, so a repeat check must hit the server. */
+export const useVerifyCertificateCode = () => useMutation({ mutationFn: certificatesApi.verifyCode });
 
 export const useVerifyCertificateHash = (hash: string | undefined) =>
   useQuery({
     queryKey: queryKeys.certificates.verifyHash(hash ?? ""),
     queryFn: () => certificatesApi.verifyHash(hash!),
     enabled: Boolean(hash),
+    retry: false,
   });
 
 export const useRequestVerificationCode = () => useMutation({ mutationFn: certificatesApi.requestVerificationCode });

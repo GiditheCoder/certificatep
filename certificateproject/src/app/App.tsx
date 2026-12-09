@@ -26,11 +26,10 @@ import OfficialResetPassword from "@/components/OfficialResetPassword.jsx";
 import OfficialResendOtp from "@/components/OfficialResendOtp.jsx";
 import ApproveApplications from "@/components/ApproveApplications.jsx";
 import ApprovedCertificate from "@/components/ApprovedCertificate";
-import VerifyCertificate from "@/components/VerifyCertificate.jsx";
-import CertValidation from "@/components/CertValidation.jsx";
-import CertificateConfirmation from "@/components/CertificateConfirmation.jsx";
+import VerifyCertificate from "@/components/VerifyCertificate";
+import CertValidation from "@/components/CertValidation";
+import CertificateConfirmation from "@/components/CertificateConfirmation";
 import CertificateRequest from "@/components/CertificateRequest";
-import PublicCertificate from "@/components/PublicCertificate.jsx";
 import Signatures from "@/components/Signatures.jsx";
 import UpdateSignatory from "@/components/UpdateSignatory.jsx";
 import AdminScreen from "@/components/AdminScreen.jsx";
@@ -59,7 +58,6 @@ const App = () => (
         <Route path="/certificate-verify" element={<VerifyCertificate />} />
         <Route path="/cert-validation" element={<CertValidation />} />
         <Route path="/certificate-confirmation/:ref" element={<CertificateConfirmation />} />
-        <Route path="/public-certificate/:id" element={<PublicCertificate />} />
 
         {/* Staff auth pages (OfficialLogin links to change-password before sign-in). */}
         <Route path="/official" element={<OfficialLogin />} />

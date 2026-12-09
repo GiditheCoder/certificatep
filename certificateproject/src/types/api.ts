@@ -144,6 +144,19 @@ export interface Certificate extends MongoDocument {
   application: Application;
 }
 
+/** UNCONFIRMED: approving official, when the backend includes it. */
+export interface ApprovedBy {
+  firstName?: string;
+  lastName?: string;
+  lga?: string;
+}
+
+/** A certificate as the public verification endpoints return it. UNCONFIRMED extras. */
+export interface VerifiedCertificate extends Omit<Certificate, "application"> {
+  application: Application & { approvedBy?: ApprovedBy };
+  approvedBy?: ApprovedBy;
+}
+
 // ---------------------------------------------------------------- settings
 
 export interface FeeRule {

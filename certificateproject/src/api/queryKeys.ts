@@ -25,7 +25,6 @@ export const queryKeys = {
     detail: (id: string) => [...queryKeys.certificates.all, "detail", id] as const,
     adminList: () => [...queryKeys.certificates.all, "admin"] as const,
     adminDetail: (id: string) => [...queryKeys.certificates.all, "admin", id] as const,
-    verifyCode: (code: string) => [...queryKeys.certificates.all, "verify-code", code] as const,
     verifyHash: (hash: string) => [...queryKeys.certificates.all, "verify-hash", hash] as const,
   },
   settings: {
