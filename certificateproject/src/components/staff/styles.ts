@@ -25,6 +25,10 @@ export const INPUT_ERROR =
 /** Input classes with the error style when `hasError`. */
 export const inputClass = (hasError = false) => (hasError ? `${INPUT} ${INPUT_ERROR}` : INPUT);
 
+/** Tighter fields for filter bars on phones, so they don't take the whole screen. */
+export const COMPACT_INPUT = INPUT.replace("py-2.5", "py-2 sm:py-2.5");
+export const COMPACT_LABEL = "flex flex-col gap-1 text-xs font-medium text-gray-700 sm:gap-1.5 sm:text-sm";
+
 export const FIELD_ERROR = "mt-1.5 text-xs font-medium text-red-600";
 
 export const ALERT_ERROR = "rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700";

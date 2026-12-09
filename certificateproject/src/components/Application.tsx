@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { AlertCircle, ArrowLeft, FileText, Loader2, X } from "lucide-react";
-import Bg from "../images/Bg.png";
+import { AlertCircle, FileText, Loader2, X } from "lucide-react";
 import {
   applicationsApi,
   findResumableApplication,
@@ -14,7 +13,8 @@ import {
 import { useUser } from "@/context/userContext";
 import { useObjectUrl } from "@/hooks/useObjectUrl";
 import { getErrorMessage } from "@/lib/http";
-import ApplicantHeader from "@/components/layout/ApplicantHeader";
+import StaffLayout from "@/components/staff/StaffLayout";
+import { ALERT_ERROR, BUTTON_PRIMARY, CARD, LABEL, inputClass as fieldClass } from "@/components/staff/styles";
 import DateOfBirthInput from "@/components/ui/DateOfBirthInput";
 import ApplicationSteps from "./application/ApplicationSteps";
 import { useFaceDetection } from "./application/useFaceDetection";
@@ -34,13 +34,10 @@ import {
   type SavedFiles,
 } from "./application/applicationForm";
 
-const inputClass = (hasError: boolean) =>
-  `w-full px-4 py-2 rounded-lg border font-medium focus:ring-2 focus:outline-none ${
-    hasError ? "border-red-600 focus:ring-red-600" : "border-gray-300 focus:ring-green-600"
-  }`;
+const inputClass = (hasError: boolean) => fieldClass(hasError);
 
 const FILE_INPUT_CLASS =
-  "block w-full text-sm text-gray-700 border font-medium rounded-lg cursor-pointer focus:outline-none file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:bg-green-600 file:text-white hover:file:bg-green-700";
+  "block w-full cursor-pointer rounded-xl border border-dashed bg-gray-50/60 p-2 text-sm text-gray-600 transition hover:border-green-400 hover:bg-green-50/40 focus:outline-none focus:ring-4 focus:ring-green-500/10 file:mr-4 file:rounded-lg file:border-0 file:bg-green-600 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-green-700";
 
 const FieldError = ({ id, message }: { id: string; message?: string }) =>
   message ? (
@@ -240,11 +237,14 @@ const Application = () => {
   const describedBy = (name: keyof ApplicationFormValues) => (errors[name] ? `${name}-error` : undefined);
 
   return (
-    <div className="min-h-screen bg-cover bg-center bg-no-repeat bg-fixed" style={{ backgroundImage: `url(${Bg})` }}>
-      <ApplicantHeader />
-
+    <StaffLayout
+      title="Apply for Certificate"
+      description="Fill in your personal details below to apply."
+      back={{ to: "/dashboard", label: "Back to dashboard" }}
+      width="narrow"
+    >
       {face.status === "loading" && (
-        <div className="bg-blue-50 border-l-4 border-blue-400 p-4 mx-4 mt-4 rounded" role="status">
+        <div className="mb-4 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3" role="status">
           <div className="flex items-center">
             <AlertCircle className="h-5 w-5 text-blue-400 mr-2" aria-hidden="true" />
             <p className="text-sm text-blue-700">Preparing photo check...</p>
@@ -252,27 +252,14 @@ const Application = () => {
         </div>
       )}
 
-      <Link
-        to="/dashboard"
-        className="flex w-fit items-center gap-2 text-gray-600 hover:text-gray-900 mt-6 mx-auto sm:ml-6 transition-colors"
-      >
-        <ArrowLeft className="w-5 h-5" />
-        <span className="text-sm font-medium">Back</span>
-      </Link>
-
-      <div className="max-w-2xl mx-auto px-4 py-8">
-        <div className="p-6 sm:p-8 bg-white rounded-xl shadow-md">
+      <div className={`${CARD} p-4 sm:p-8`}>
           <ApplicationSteps current={1} />
-          <div className="text-center mb-6">
-            <h1 className="text-2xl font-bold text-gray-900 mb-2">Apply for Certificate</h1>
-            <p className="text-gray-600 font-medium text-sm">Fill in your personal details below to apply</p>
-            <p className="text-gray-500 text-xs mt-1">
-              Your details are saved when you click Save and Continue, so you can finish on any device.
-            </p>
-          </div>
+          <p className="mb-6 rounded-xl bg-gray-50 px-4 py-2.5 text-xs text-gray-500">
+            Your details are saved when you click Save and Continue, so you can finish on any device.
+          </p>
 
           {rejectionReason !== null && (
-            <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+            <div className={`${ALERT_ERROR} mb-4`} role="alert">
               <p className="font-semibold">This application was rejected.</p>
               <p className="mt-1">{rejectionReason ? `Reason: ${rejectionReason}` : "No reason was given."}</p>
               <p className="mt-1">
@@ -282,29 +269,29 @@ const Application = () => {
           )}
 
           {applicationId && rejectionReason === null && (
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-blue-200 bg-blue-50 px-4 py-2 text-sm text-blue-800">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-sm text-sky-800">
               <span>You are editing your saved application.</span>
-              <Link to="/application?new=1" className="font-semibold underline hover:text-blue-950">
+              <Link to="/application?new=1" className="font-semibold underline hover:text-sky-950">
                 Start a new application instead
               </Link>
             </div>
           )}
 
           {prefilling && (
-            <div className="mb-4 rounded-md border border-gray-200 bg-gray-50 px-4 py-2 text-sm text-gray-600" role="status">
+            <div className="mb-4 rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-600" role="status">
               Checking for a saved application...
             </div>
           )}
 
           {user && (
-            <div className="bg-green-50 text-green-800 text-sm font-medium px-4 py-2 rounded-md mb-4 border border-green-200">
+            <div className="mb-6 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">
               You are filling this application as: <span className="font-semibold">{user.email}</span>
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-6" noValidate>
             <div>
-              <label htmlFor="fullNames" className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="fullNames" className={LABEL}>
                 Full Name <span className="text-red-500">*</span>
               </label>
               <input
@@ -323,7 +310,7 @@ const Application = () => {
             </div>
 
             <div>
-              <label id="dateOfBirth-label" htmlFor="dateOfBirth" className="block text-sm font-medium text-gray-700 mb-1">
+              <label id="dateOfBirth-label" htmlFor="dateOfBirth" className={LABEL}>
                 Date of Birth <span className="text-red-500">*</span>
               </label>
               <DateOfBirthInput
@@ -339,7 +326,7 @@ const Application = () => {
 
             {TEXT_FIELDS.map((field) => (
               <div key={field.name}>
-                <label htmlFor={field.name} className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor={field.name} className={LABEL}>
                   {field.label}
                   {field.required && <span className="text-red-500"> *</span>}
                 </label>
@@ -360,7 +347,7 @@ const Application = () => {
             ))}
 
             <div>
-              <label htmlFor="currentAddress" className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="currentAddress" className={LABEL}>
                 Current Address <span className="text-red-500">*</span>
               </label>
               <input
@@ -379,7 +366,7 @@ const Application = () => {
             </div>
 
             <div className="mt-6">
-              <label htmlFor="docFromCommunityHead" className="block text-sm font-medium text-gray-700 mb-2">
+              <label htmlFor="docFromCommunityHead" className={LABEL}>
                 Document from Community Head <span className="text-gray-400 text-xs">(Optional)</span>
               </label>
               <input
@@ -443,7 +430,7 @@ const Application = () => {
             </div>
 
             <div>
-              <label htmlFor="passport" className="block text-sm font-medium text-gray-700 mb-2">
+              <label htmlFor="passport" className={LABEL}>
                 Passport Photograph <span className="text-red-500">*</span>{" "}
                 {face.status === "ready" && <span className="text-green-600 text-xs">(Face Detection Enabled)</span>}
               </label>
@@ -491,15 +478,14 @@ const Application = () => {
             <button
               type="submit"
               disabled={saving || prefilling}
-              className="w-full flex justify-center items-center gap-2 font-semibold py-3 rounded-lg transition-colors text-white bg-green-700 hover:bg-green-800 disabled:bg-green-500 disabled:cursor-not-allowed"
+              className={`${BUTTON_PRIMARY} w-full py-3`}
             >
               {saving && <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />}
               {saving ? "Saving..." : "Save and Continue"}
             </button>
           </form>
-        </div>
       </div>
-    </div>
+    </StaffLayout>
   );
 };
 

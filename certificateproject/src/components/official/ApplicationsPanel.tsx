@@ -75,7 +75,7 @@ const ApplicationsPanel = () => {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
         <StatCard label="Total applications" value={all.length} icon={Files} tone="blue" loading={loading} />
         <StatCard label="Awaiting review" value={count(pending.data)} icon={Clock3} tone="amber" loading={pending.isLoading} />
         <StatCard label="Approved" value={count(approved.data)} icon={CheckCircle2} tone="green" loading={approved.isLoading} />

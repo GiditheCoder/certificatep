@@ -1,18 +1,33 @@
-import { useState, type KeyboardEvent } from "react";
+import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
-import { CheckCircle2, FileText, Pencil, ShieldCheck, XCircle } from "lucide-react";
-import box from "../images/box.png";
+import {
+  AlertCircle,
+  ArrowRight,
+  Award,
+  Clock3,
+  CreditCard,
+  Download,
+  FilePlus2,
+  Files,
+  Loader2,
+  Pencil,
+  ShieldAlert,
+  ShieldCheck,
+  XCircle,
+  type LucideIcon,
+} from "lucide-react";
 import blob from "../images/blob.png";
-import Bg from "../images/Bg.png";
-import download from "../images/download.png";
 import { useMyApplications } from "@/api/applications";
 import { certificatesApi } from "@/api/certificates";
 import { queryKeys } from "@/api/queryKeys";
 import { useUser } from "@/context/userContext";
-import ApplicantHeader from "@/components/layout/ApplicantHeader";
-import type { Application } from "@/types/api";
+import StatusBadge from "@/components/admin/StatusBadge";
+import StaffLayout from "@/components/staff/StaffLayout";
+import { ALERT_ERROR, BUTTON_PRIMARY, BUTTON_SECONDARY, CARD } from "@/components/staff/styles";
+import { EmptyState, LoadingState, SegmentedTabs, StatCard } from "@/components/staff/ui";
+import type { Application, ApplicationStatus } from "@/types/api";
 
 type Tab = "noapplication" | "pending" | "approved";
 
@@ -22,7 +37,39 @@ const TAB_LABELS: Record<Tab, string> = {
   approved: "Approved",
 };
 
-const formatDate = (value: string | undefined) => (value ? new Date(value).toLocaleDateString() : "");
+const formatDate = (value: string | undefined) =>
+  value ? new Date(value).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "";
+
+const STATUS_ICON: Record<ApplicationStatus, { icon: LucideIcon; chip: string }> = {
+  pending: { icon: Clock3, chip: "bg-amber-50 text-amber-600 ring-amber-600/15" },
+  pending_payment: { icon: CreditCard, chip: "bg-gray-100 text-gray-600 ring-gray-500/15" },
+  rejected: { icon: XCircle, chip: "bg-red-50 text-red-600 ring-red-600/15" },
+  approved: { icon: Award, chip: "bg-green-50 text-green-700 ring-green-600/15" },
+};
+
+const STEPS = ["Fill in your details", "Review and pay", "Get your certificate"] as const;
+
+/** One application in the list: status icon, name, date and a short status line, then actions. */
+const ApplicationRow = ({ app, detail, children }: { app: Application; detail: ReactNode; children?: ReactNode }) => {
+  const { icon: Icon, chip } = STATUS_ICON[app.status] ?? STATUS_ICON.pending;
+  return (
+    <li className="flex flex-col gap-4 px-5 py-4 transition hover:bg-gray-50/60 sm:flex-row sm:items-center sm:px-6">
+      <div className="flex min-w-0 flex-1 items-start gap-3.5">
+        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset ${chip}`}>
+          <Icon className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="truncate font-semibold capitalize text-gray-900">{app.fullNames || "Certificate of Origin"}</p>
+            <StatusBadge status={app.status} />
+          </div>
+          <div className="mt-0.5 text-sm text-gray-500">{detail}</div>
+        </div>
+      </div>
+      {children && <div className="flex flex-wrap gap-2 sm:justify-end">{children}</div>}
+    </li>
+  );
+};
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -51,13 +98,6 @@ const Dashboard = () => {
 
   /** Unpaid applications go back to the review page to check details and choose how to pay. */
   const openForPayment = (app: Application) => navigate(`/application/${encodeURIComponent(app._id)}/review`);
-
-  const handlePendingKeyDown = (event: KeyboardEvent, app: Application) => {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      openForPayment(app);
-    }
-  };
 
   const openCertificate = async (app: Application) => {
     setOpeningCertificateId(app._id);
@@ -98,210 +138,199 @@ const Dashboard = () => {
     }
   };
 
+  const inReview = applications.filter((app) => app.status === "pending").length;
+  const needsAction = applications.filter((app) => app.status === "pending_payment" || app.status === "rejected").length;
+  const firstName = user?.firstName ? user.firstName.charAt(0).toUpperCase() + user.firstName.slice(1) : "there";
+
+  const newApplicationButton = (
+    <button type="button" className={`${BUTTON_PRIMARY} hidden sm:inline-flex`} onClick={handleNewApplication}>
+      <FilePlus2 className="h-4 w-4" aria-hidden="true" />
+      New application
+    </button>
+  );
+
   return (
-    <div className="min-h-screen bg-gray-50">
-      <ApplicantHeader />
-
-      <main className="px-5 sm:px-10 py-8 space-y-10">
-        <div>
-          <h1 className="text-xl sm:text-2xl text-center md:text-left font-semibold text-gray-900">
-            Welcome back, {user?.firstName ?? "User"}!
-          </h1>
-          <p className="mt-2 text-gray-500 font-medium text-sm sm:text-base text-center md:text-left">
-            Manage your certificate applications and track their progress
-          </p>
-        </div>
-
+    <StaffLayout
+      title={`Welcome back, ${firstName}!`}
+      description="Manage your certificate applications and track their progress."
+      actions={newApplicationButton}
+    >
+      <div className="space-y-5 sm:space-y-6">
         {!verified && (
-          <div className="flex justify-center md:justify-start mt-4">
-            <button
-              type="button"
-              onClick={() => navigate("/request-email-verify")}
-              className="flex items-center gap-2 bg-red-500 text-white font-semibold px-5 py-2 rounded-md hover:bg-yellow-600 transition-colors"
-            >
-              <ShieldCheck className="h-5 w-5" />
-              Verify Your Account
+          <div className={`${CARD} flex flex-col gap-4 border-amber-200 bg-amber-50/60 p-5 sm:flex-row sm:items-center`}>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+              <ShieldAlert className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div className="flex-1">
+              <p className="font-semibold text-gray-900">Verify your account</p>
+              <p className="text-sm text-gray-600">Confirm your email address before you start an application.</p>
+            </div>
+            <button type="button" onClick={() => navigate("/request-email-verify")} className={BUTTON_PRIMARY}>
+              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+              Verify your account
             </button>
           </div>
         )}
 
-        {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-20" role="status">
-            <div className="w-10 h-10 border-4 border-green-500 border-t-transparent rounded-full animate-spin" />
-            <p className="text-gray-600 mt-4 font-medium">Loading application data...</p>
-          </div>
-        ) : (
-          <>
-            {isError && (
-              <p className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
-                We couldn’t load your applications. Please refresh the page.
+        {isError && (
+          <p className={ALERT_ERROR} role="alert">
+            We couldn’t load your applications. Please refresh the page.
+          </p>
+        )}
+
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
+          <StatCard label="Applications" value={applications.length} icon={Files} tone="blue" loading={isLoading} />
+          <StatCard label="In review" value={inReview} icon={Clock3} tone="amber" loading={isLoading} />
+          <StatCard label="Needs your action" value={needsAction} icon={AlertCircle} tone="red" loading={isLoading} />
+          <StatCard label="Certificates" value={approvedApps.length} icon={Award} tone="green" loading={isLoading} />
+        </div>
+
+        <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-green-600 via-green-700 to-green-800 p-5 text-white shadow-sm sm:p-8">
+          <img src={blob} alt="" className="pointer-events-none absolute -right-16 -top-20 w-80 opacity-10" />
+          <img src={blob} alt="" className="pointer-events-none absolute -bottom-28 right-40 w-64 rotate-45 opacity-[0.07]" />
+          <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <h2 className="text-xl font-semibold tracking-tight sm:text-3xl">Start a New Application</h2>
+              <p className="mt-1.5 max-w-xl text-sm text-green-50/90 sm:text-base">
+                Apply for your Obafemi Owode Certificate of Origin online, in a few minutes.
               </p>
-            )}
-
-            <div className="relative rounded-xl p-6 sm:p-8 shadow-lg overflow-hidden">
-              <img src={Bg} alt="" className="absolute inset-0 w-full h-full object-cover" />
-              <img
-                src={blob}
-                alt=""
-                className="absolute right-0 top-0 w-full h-full object-cover opacity-20 pointer-events-none"
-              />
-              <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sm:gap-6">
-                <h2 className="text-2xl sm:text-3xl font-semibold text-black drop-shadow-md text-center md:text-left">
-                  Start a New Application
-                </h2>
-                <button
-                  type="button"
-                  className="bg-[#11860F] text-white px-3 sm:px-5 py-1.5 sm:py-2 text-sm sm:text-base rounded-md font-medium hover:bg-green-700 transition w-full sm:w-auto"
-                  onClick={handleNewApplication}
-                >
-                  New Application
-                </button>
-              </div>
-            </div>
-
-            <section className="bg-white border border-gray-200 rounded-xl shadow-sm">
-              <div className="flex border-b border-gray-200 flex-wrap" role="tablist">
-                {(Object.keys(TAB_LABELS) as Tab[]).map((tab) => (
-                  <button
-                    key={tab}
-                    type="button"
-                    role="tab"
-                    aria-selected={activeTab === tab}
-                    onClick={() => setSelectedTab(tab)}
-                    className={`px-4 sm:px-6 py-3 text-sm sm:text-base font-bold ${
-                      activeTab === tab
-                        ? "text-black border-b-2 border-[#11860F]"
-                        : "text-gray-500 border-b-2 border-transparent"
-                    }`}
-                  >
-                    {TAB_LABELS[tab]}
-                  </button>
+              <ol className="mt-4 flex flex-wrap gap-x-6 gap-y-1.5 text-xs text-green-50 sm:mt-5 sm:text-sm">
+                {STEPS.map((step, index) => (
+                  <li key={step} className="flex items-center gap-2">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/15 text-xs font-semibold ring-1 ring-inset ring-white/25">
+                      {index + 1}
+                    </span>
+                    {step}
+                  </li>
                 ))}
-              </div>
+              </ol>
+            </div>
+            <button
+              type="button"
+              onClick={handleNewApplication}
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-green-800 shadow-sm transition hover:bg-green-50"
+            >
+              New Application
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        </section>
 
-              <div className="p-6" role="tabpanel">
-                {activeTab === "noapplication" && (
-                  <div className="flex flex-col items-center py-10 text-center">
-                    <img src={box} alt="" className="w-24 sm:w-32 h-24 sm:h-32" />
-                    <h3 className="text-lg sm:text-xl font-bold text-gray-900">No Applications Yet</h3>
-                    <p className="text-gray-600 text-sm sm:text-base font-medium">
-                      You haven’t started any certificate application yet.
-                    </p>
+        <section className={CARD}>
+          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-5 py-4 sm:px-6">
+            <div>
+              <h2 className="text-base font-semibold text-gray-900">My applications</h2>
+              <p className="mt-0.5 text-sm text-gray-500">Pay, update or download from here.</p>
+            </div>
+            <SegmentedTabs<Tab>
+              label="Applications"
+              value={activeTab}
+              onChange={setSelectedTab}
+              options={[
+                { value: "noapplication", label: TAB_LABELS.noapplication },
+                { value: "pending", label: TAB_LABELS.pending, count: pendingApps.length },
+                { value: "approved", label: TAB_LABELS.approved, count: approvedApps.length },
+              ]}
+            />
+          </header>
+
+          <div role="tabpanel">
+            {isLoading ? (
+              <LoadingState label="Loading application data…" />
+            ) : activeTab === "noapplication" ? (
+              <EmptyState
+                icon={FilePlus2}
+                title={applications.length === 0 ? "No Applications Yet" : "Start another application"}
+                description={
+                  applications.length === 0
+                    ? "You haven’t started any certificate application yet."
+                    : "Apply for another Certificate of Origin."
+                }
+                action={
+                  <button type="button" className={BUTTON_PRIMARY} onClick={handleNewApplication}>
+                    Start New Application
+                  </button>
+                }
+              />
+            ) : activeTab === "pending" ? (
+              pendingApps.length === 0 ? (
+                <EmptyState icon={Clock3} title="No pending applications" description="Applications you submit show here until they are approved." />
+              ) : (
+                <ul className="divide-y divide-gray-100">
+                  {pendingApps.map((app) => (
+                    <ApplicationRow
+                      key={app._id}
+                      app={app}
+                      detail={
+                        <>
+                          <span>Applied {formatDate(app.createdAt)}</span>
+                          {app.status === "pending" && <span> · Awaiting approval</span>}
+                          {app.status === "pending_payment" && (
+                            <span className="font-medium text-amber-700"> · Payment not completed</span>
+                          )}
+                          {app.status === "rejected" && (
+                            <p className="mt-1 text-sm text-red-600">
+                              {app.rejectionReason ? `Reason: ${app.rejectionReason}` : "No reason was given."}
+                            </p>
+                          )}
+                        </>
+                      }
+                    >
+                      {app.status === "pending_payment" && (
+                        <button type="button" onClick={() => openForPayment(app)} className={BUTTON_PRIMARY}>
+                          Review and pay
+                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      )}
+                      {app.status === "rejected" && (
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/application?id=${encodeURIComponent(app._id)}`)}
+                          className={BUTTON_SECONDARY}
+                        >
+                          <Pencil className="h-4 w-4" aria-hidden="true" />
+                          Update application
+                        </button>
+                      )}
+                    </ApplicationRow>
+                  ))}
+                </ul>
+              )
+            ) : approvedApps.length === 0 ? (
+              <EmptyState icon={Award} title="No approved certificates yet" description="Approved certificates show here, ready to download." />
+            ) : (
+              <ul className="divide-y divide-gray-100">
+                {approvedApps.map((app) => (
+                  <ApplicationRow key={app._id} app={app} detail={`Approved ${formatDate(app.updatedAt)}`}>
                     <button
                       type="button"
-                      className="bg-[#11860F] hover:bg-green-700 text-white px-5 sm:px-6 py-2.5 rounded-lg font-semibold mt-4"
-                      onClick={handleNewApplication}
+                      disabled={openingCertificateId === app._id}
+                      className={BUTTON_PRIMARY}
+                      onClick={() => openCertificate(app)}
                     >
-                      Start New Application
+                      {openingCertificateId === app._id ? (
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Download className="h-4 w-4" aria-hidden="true" />
+                      )}
+                      {openingCertificateId === app._id ? "Opening…" : "Download"}
                     </button>
-                  </div>
-                )}
-
-                {activeTab === "pending" && (
-                  <ul className="space-y-4">
-                    {pendingApps.length === 0 && (
-                      <li className="text-gray-500 text-center py-6">No pending applications found.</li>
-                    )}
-                    {pendingApps.map((app) => {
-                      const unpaid = app.status === "pending_payment";
-                      return (
-                        <li
-                          key={app._id}
-                          className={`border rounded-lg p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between transition ${
-                            unpaid ? "cursor-pointer hover:bg-gray-50" : ""
-                          }`}
-                          onClick={unpaid ? () => openForPayment(app) : undefined}
-                          onKeyDown={unpaid ? (event) => handlePendingKeyDown(event, app) : undefined}
-                          role={unpaid ? "button" : undefined}
-                          tabIndex={unpaid ? 0 : undefined}
-                        >
-                          <div className="flex items-center gap-3">
-                            {app.status === "rejected" ? (
-                              <XCircle className="text-red-600" aria-hidden="true" />
-                            ) : (
-                              <FileText className="text-gray-600" aria-hidden="true" />
-                            )}
-                            <div>
-                              <p className="font-semibold text-gray-900">{app.fullNames || "Certificate of Origin"}</p>
-                              <p className="text-gray-600 text-sm">Applied: {formatDate(app.createdAt)}</p>
-                              {app.status === "rejected" && (
-                                <p className="text-red-600 font-medium text-sm">
-                                  Rejected{app.rejectionReason ? `: ${app.rejectionReason}` : ""}
-                                </p>
-                              )}
-                              {app.status === "pending" && (
-                                <p className="text-gray-500 font-medium text-sm">Awaiting approval</p>
-                              )}
-                              {unpaid && (
-                                <p className="text-yellow-600 font-medium text-sm">
-                                  Incomplete payment — click to review and pay
-                                </p>
-                              )}
-                            </div>
-                          </div>
-                          {app.status === "rejected" && (
-                            <button
-                              type="button"
-                              onClick={() => navigate(`/application?id=${encodeURIComponent(app._id)}`)}
-                              className="mt-3 sm:mt-0 self-start sm:self-center inline-flex items-center gap-2 rounded-lg border border-green-700 px-4 py-2 text-sm font-semibold text-green-800 transition-colors hover:bg-green-50"
-                            >
-                              <Pencil className="h-4 w-4" aria-hidden="true" />
-                              Update application
-                            </button>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-
-                {activeTab === "approved" && (
-                  <ul className="space-y-4">
-                    {approvedApps.length === 0 && (
-                      <li className="text-gray-500 text-center py-6">No approved certificates yet.</li>
-                    )}
-                    {approvedApps.map((app) => (
-                      <li
-                        key={app._id}
-                        className="border rounded-lg p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between"
-                      >
-                        <div className="flex items-center gap-3">
-                          <CheckCircle2 className="text-green-600" aria-hidden="true" />
-                          <div>
-                            <p className="font-semibold text-gray-900">{app.fullNames || "Certificate of Origin"}</p>
-                            <p className="text-gray-600 text-sm">Approved: {formatDate(app.updatedAt)}</p>
-                          </div>
-                        </div>
-
-                        <div className="flex flex-col sm:flex-row gap-3 mt-3 sm:mt-0">
-                          <button
-                            type="button"
-                            disabled={openingCertificateId === app._id}
-                            className="flex items-center gap-2 bg-[#11860F] text-white px-4 py-2 rounded-md hover:bg-green-700 transition disabled:opacity-60"
-                            onClick={() => openCertificate(app)}
-                          >
-                            <img src={download} alt="" className="w-4 h-4" />
-                            {openingCertificateId === app._id ? "Opening..." : "Download"}
-                          </button>
-                          <button
-                            type="button"
-                            className="flex items-center gap-2 bg-green-800 text-white px-4 py-2 rounded-md hover:bg-green-900 transition"
-                            onClick={() => navigate("/certificate-request", { state: { certificateId: app._id } })}
-                          >
-                            <ShieldCheck className="h-5 w-5" />
-                            Send Code
-                          </button>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </section>
-          </>
-        )}
-      </main>
-    </div>
+                    <button
+                      type="button"
+                      className={BUTTON_SECONDARY}
+                      onClick={() => navigate("/certificate-request", { state: { certificateId: app._id } })}
+                    >
+                      <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                      Send Code
+                    </button>
+                  </ApplicationRow>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
+      </div>
+    </StaffLayout>
   );
 };
 

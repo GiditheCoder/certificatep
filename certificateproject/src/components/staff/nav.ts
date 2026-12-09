@@ -2,6 +2,7 @@ import {
   Award,
   FileDown,
   FileText,
+  FilePlus2,
   ImageIcon,
   LayoutDashboard,
   PenLine,
@@ -11,7 +12,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
-import type { StaffRole } from "@/types/api";
+import type { Role } from "@/lib/session";
 
 export interface NavItem {
   label: string;
@@ -20,17 +21,26 @@ export interface NavItem {
   to: string;
   /** Extra state for the link (the signatures page reads the LGA from it). */
   state?: unknown;
-  /** Other paths that belong to this section, e.g. a detail page. */
+  /** Other paths that belong to this section, e.g. a detail page. A trailing "/" matches the prefix. */
   also?: string[];
 }
 
 export const SETTINGS_PATH = "/staff/settings";
+export const APPLICANT_SETTINGS_PATH = "/settings";
 
 const SETTINGS: NavItem = { label: "Settings", icon: Settings, to: SETTINGS_PATH };
 
-/** Sidebar sections per staff role. */
-export const navFor = (role: StaffRole, lga: string): { main: NavItem[]; account: NavItem[] } =>
-  role === "super_admin"
+/** Sidebar sections per role. */
+export const navFor = (role: Role, lga: string): { main: NavItem[]; account: NavItem[] } =>
+  role === "applicant"
+    ? {
+        main: [
+          { label: "Dashboard", icon: LayoutDashboard, to: "/dashboard", also: ["/certificate-request"] },
+          { label: "New application", icon: FilePlus2, to: "/application", also: ["/application/"] },
+        ],
+        account: [{ label: "Settings", icon: Settings, to: APPLICANT_SETTINGS_PATH, also: ["/request-email-verify"] }],
+      }
+    : role === "super_admin"
     ? {
         main: [
           { label: "Overview", icon: LayoutDashboard, to: "/adminspec" },
@@ -53,12 +63,13 @@ export const navFor = (role: StaffRole, lga: string): { main: NavItem[]; account
 
 /** True when `to` (path + query) is the page currently shown. */
 export const isActive = ({ to, also = [] }: Pick<NavItem, "to" | "also">, pathname: string, search: string) => {
-  if (also.includes(pathname)) return true;
+  if (also.some((path) => (path.endsWith("/") ? pathname.startsWith(path) : pathname === path))) return true;
   const [path, query = ""] = to.split("?");
   if (path !== pathname) return false;
   const want = new URLSearchParams(query);
   const have = new URLSearchParams(search);
   // The link with no query owns the page's default view (no ?view= / ?tab=).
   const keys = new Set([...want.keys(), "view", "tab"]);
+  if (path === "/application") return true; // new or editing: both are the application form
   return [...keys].every((key) => (want.get(key) ?? "") === (have.get(key) ?? ""));
 };

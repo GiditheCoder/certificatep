@@ -11,7 +11,6 @@ import Home from "@/components/Home";
 const SignUp = lazy(() => import("@/components/SignUp"));
 const Login = lazy(() => import("@/components/Login"));
 const ForgotPassword = lazy(() => import("@/components/ForgotPassword"));
-const ChangePassword = lazy(() => import("@/components/ChangePassword"));
 const Dashboard = lazy(() => import("@/components/Dashboard"));
 const Application = lazy(() => import("@/components/Application"));
 const ApplicationReview = lazy(() => import("@/components/ApplicationReview"));
@@ -67,7 +66,8 @@ const App = () => (
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/application" element={<Application />} />
           <Route path="/application/:id/review" element={<ApplicationReview />} />
-          <Route path="/change-password" element={<ChangePassword />} />
+          <Route path="/settings" element={<StaffSettings />} />
+          <Route path="/change-password" element={<Navigate to="/settings" replace />} />
           <Route path="/request-email-verify" element={<RequestEmailVerification />} />
           <Route path="/certificate-request" element={<CertificateRequest />} />
         </Route>

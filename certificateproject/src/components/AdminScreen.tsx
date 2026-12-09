@@ -18,7 +18,7 @@ import type { ApplicationSummary } from "@/types/api";
 import LocationSelects from "@/components/admin/LocationSelects";
 import { DEFAULT_STATE } from "@/components/admin/locations";
 import StatusBadge from "@/components/admin/StatusBadge";
-import { ALERT_ERROR, CARD, INPUT, LABEL, TABLE_HEAD } from "@/components/staff/styles";
+import { ALERT_ERROR, CARD, COMPACT_INPUT, COMPACT_LABEL, TABLE_HEAD } from "@/components/staff/styles";
 import { Avatar, EmptyState, LoadingState, SegmentedTabs, StatCard, type Tone } from "@/components/staff/ui";
 
 type SummaryCard = { key: keyof ApplicationSummary; label: string; icon: LucideIcon; tone: Tone };
@@ -55,7 +55,7 @@ const AdminScreen = () => {
   const scope = location.lga || `all of ${location.state}`;
 
   const cards = (list: ReadonlyArray<SummaryCard>) => (
-    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4" aria-busy={summary.isFetching}>
+    <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4" aria-busy={summary.isFetching}>
       {list.map(({ key, label, icon, tone }) => (
         <StatCard
           key={key}
@@ -70,17 +70,17 @@ const AdminScreen = () => {
   );
 
   return (
-    <div className="space-y-8">
-      <section className={`${CARD} p-4 sm:p-5`} aria-label="Filters">
-        <div className="grid gap-4 sm:grid-cols-3">
+    <div className="space-y-6 sm:space-y-8">
+      <section className={`${CARD} p-3 sm:p-5`} aria-label="Filters">
+        <div className="grid grid-cols-2 gap-x-2.5 gap-y-2.5 sm:grid-cols-3 sm:gap-4">
           <LocationSelects
             state={location.state}
             lga={location.lga}
             onChange={setLocation}
-            selectClassName={INPUT}
-            labelClassName={`${LABEL} mb-0 flex flex-col gap-1.5`}
+            selectClassName={COMPACT_INPUT}
+            labelClassName={COMPACT_LABEL}
           />
-          <label className={`${LABEL} mb-0 flex flex-col gap-1.5`}>
+          <label className={`${COMPACT_LABEL} col-span-2 sm:col-span-1`}>
             Search
             <span className="relative">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
@@ -89,7 +89,7 @@ const AdminScreen = () => {
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Applicant name"
-                className={`${INPUT} pl-10`}
+                className={`${COMPACT_INPUT} pl-10`}
               />
             </span>
           </label>
@@ -103,13 +103,13 @@ const AdminScreen = () => {
       ) : (
         <>
           <div>
-            <h2 className="mb-3 text-sm font-semibold text-gray-900">
+            <h2 className="mb-2 text-sm font-semibold text-gray-900 sm:mb-3">
               All time <span className="font-normal text-gray-500">· {scope}</span>
             </h2>
             {cards(ALL_TIME)}
           </div>
           <div>
-            <h2 className="mb-3 text-sm font-semibold text-gray-900">Today</h2>
+            <h2 className="mb-2 text-sm font-semibold text-gray-900 sm:mb-3">Today</h2>
             {cards(TODAY)}
           </div>
         </>
@@ -145,7 +145,26 @@ const AdminScreen = () => {
         ) : rows.length === 0 ? (
           <EmptyState icon={Inbox} title="No applications found" description="Try another status, LGA or name." />
         ) : (
-          <div className={`overflow-x-auto transition-opacity ${applications.isFetching ? "opacity-60" : ""}`}>
+          <div className={`transition-opacity ${applications.isFetching ? "opacity-60" : ""}`}>
+            {/* Phones: one card per application. */}
+            <ul className="divide-y divide-gray-100 md:hidden">
+              {rows.map((app) => (
+                <li key={app._id} className="flex items-center gap-3 px-4 py-3.5">
+                  <Avatar src={app.passport || null} name={app.fullNames} size="sm" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="truncate text-sm font-semibold capitalize text-gray-900">{app.fullNames || "Unknown"}</p>
+                      <StatusBadge status={app.status} />
+                    </div>
+                    <p className="mt-0.5 truncate text-xs text-gray-500">
+                      <span className="capitalize">{app.lga || "—"}</span> · {formatDate(app.createdAt)} ·{" "}
+                      <span className="font-mono">{app._id.slice(-8).toUpperCase()}</span>
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden overflow-x-auto md:block">
             <table className="min-w-full text-sm">
               <thead className={TABLE_HEAD}>
                 <tr>
@@ -177,6 +196,7 @@ const AdminScreen = () => {
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
         )}
       </section>

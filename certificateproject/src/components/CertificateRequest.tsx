@@ -1,19 +1,21 @@
 import { useState, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import { ShieldCheck } from "lucide-react";
+import { Building2, CreditCard, Loader2, Mail } from "lucide-react";
 import { useRequestVerificationCode } from "@/api/certificates";
 import { useUser } from "@/context/userContext";
 import { getErrorMessage } from "@/lib/http";
 import { email as emailRule } from "@/lib/validation";
 import type { TransferAccount } from "@/types/api";
+import StaffLayout from "@/components/staff/StaffLayout";
+import { BUTTON_PRIMARY, CARD, LABEL, INPUT } from "@/components/staff/styles";
 
 type Method = "online" | "transfer";
 
-const METHODS: ReadonlyArray<{ value: Method; title: string; description: string }> = [
-  { value: "online", title: "Online payment", description: "Continue to the secure online payment page." },
-  { value: "transfer", title: "Bank transfer", description: "Generate a temporary account for your verification request." },
-];
+const METHODS = [
+  { value: "online", title: "Online payment", description: "Continue to the secure online payment page.", icon: CreditCard },
+  { value: "transfer", title: "Bank transfer", description: "Generate a temporary account for your verification request.", icon: Building2 },
+] as const satisfies ReadonlyArray<{ value: Method; title: string; description: string; icon: unknown }>;
 
 /**
  * Pay for a one-time verification code for an approved certificate. The code is
@@ -84,52 +86,71 @@ const CertificateRequest = () => {
   const busy = requestCode.isPending;
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 px-6">
-      <form onSubmit={handleSubmit} className="bg-white p-6 rounded-xl shadow-md w-full max-w-md text-center" noValidate>
-        <h1 className="text-2xl font-bold flex items-center justify-center gap-2 mb-2 text-gray-800">
-          <ShieldCheck className="text-[#11860F]" aria-hidden="true" />
-          Request Verification Code
-        </h1>
-        <p className="text-gray-500 mb-4">Enter your email to receive a verification code for your certificate.</p>
-
-        <fieldset className="mb-4 space-y-3 rounded-lg border border-gray-200 p-4 text-left">
-          <legend className="px-1 text-sm font-semibold text-gray-800">Payment method</legend>
-          {METHODS.map((option) => (
-            <label key={option.value} className="flex cursor-pointer items-start gap-3">
-              <input
-                type="radio"
-                name="paymentMethod"
-                value={option.value}
-                checked={method === option.value}
-                onChange={() => setMethod(option.value)}
-                disabled={busy}
-                className="mt-1 accent-green-700"
-              />
-              <span>
-                <span className="block text-sm font-medium text-gray-800">{option.title}</span>
-                <span className="block text-xs text-gray-500">{option.description}</span>
-              </span>
-            </label>
-          ))}
+    <StaffLayout
+      title="Request Verification Code"
+      description="Enter your email to receive a verification code for your certificate."
+      back={{ to: "/dashboard", label: "Back to dashboard" }}
+      width="narrow"
+    >
+      <form onSubmit={handleSubmit} className={`${CARD} space-y-6 p-5 sm:p-8`} noValidate>
+        <fieldset>
+          <legend className={LABEL}>Payment method</legend>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {METHODS.map((option) => {
+              const selected = method === option.value;
+              return (
+                <label
+                  key={option.value}
+                  className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition ${
+                    selected ? "border-green-500 bg-green-50/70 ring-4 ring-green-500/10" : "border-gray-200 hover:bg-gray-50"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    value={option.value}
+                    checked={selected}
+                    onChange={() => setMethod(option.value)}
+                    disabled={busy}
+                    className="sr-only"
+                  />
+                  <span
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+                      selected ? "bg-green-600 text-white" : "bg-gray-100 text-gray-500"
+                    }`}
+                  >
+                    <option.icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                  </span>
+                  <span>
+                    <span className="block text-sm font-semibold text-gray-900">{option.title}</span>
+                    <span className="mt-0.5 block text-xs text-gray-500">{option.description}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
         </fieldset>
 
-        <label htmlFor="email" className="sr-only">
-          Email to send the code to
-        </label>
-        <input
-          id="email"
-          type="email"
-          autoComplete="email"
-          className="w-full border border-gray-300 rounded-md px-3 py-2 mb-3 font-semibold"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          placeholder="Enter email"
-        />
-        <button
-          type="submit"
-          disabled={busy}
-          className="w-full bg-[#11860F] text-white py-3 rounded font-semibold hover:bg-green-700 transition disabled:opacity-70 disabled:cursor-not-allowed"
-        >
+        <div>
+          <label htmlFor="email" className={LABEL}>
+            Email to send the code to
+          </label>
+          <span className="relative block">
+            <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
+            <input
+              id="email"
+              type="email"
+              autoComplete="email"
+              className={`${INPUT} pl-10`}
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="Enter email"
+            />
+          </span>
+        </div>
+
+        <button type="submit" disabled={busy} className={`${BUTTON_PRIMARY} w-full py-3`}>
+          {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
           {busy
             ? method === "transfer"
               ? "Creating account..."
@@ -138,15 +159,8 @@ const CertificateRequest = () => {
               ? "Continue with Bank Transfer"
               : "Send Verification Code"}
         </button>
-        <button
-          type="button"
-          onClick={() => navigate(-1)}
-          className="mt-4 text-gray-500 hover:text-[#11860F] text-sm font-medium"
-        >
-          ← Go Back
-        </button>
       </form>
-    </div>
+    </StaffLayout>
   );
 };
 

@@ -4,7 +4,7 @@ import { useAuditLogs, type AuditLogParams } from "@/api/admin";
 import { getErrorMessage } from "@/lib/http";
 import { getRole } from "@/lib/session";
 import type { AuditLog } from "@/types/api";
-import { ALERT_ERROR, BUTTON_PRIMARY, BUTTON_SECONDARY, CARD, INPUT, LABEL, TABLE_HEAD } from "@/components/staff/styles";
+import { ALERT_ERROR, BUTTON_PRIMARY, BUTTON_SECONDARY, CARD, COMPACT_INPUT, COMPACT_LABEL, TABLE_HEAD } from "@/components/staff/styles";
 import { EmptyState, LoadingState } from "@/components/staff/ui";
 
 const PAGE_SIZES = [10, 20, 50, 100] as const;
@@ -101,6 +101,42 @@ const LogRow = ({ log }: { log: AuditLog }) => {
   );
 };
 
+/** Phones: the same entry as a compact card. */
+const LogCard = ({ log }: { log: AuditLog }) => {
+  const when = formatDateTime(log.createdAt);
+  const details = detailEntries(log.details);
+  const name = [log.admin?.firstName, log.admin?.lastName].filter(Boolean).join(" ");
+  return (
+    <li className="space-y-2 px-4 py-3.5 text-sm">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate font-semibold capitalize text-gray-900">{name || "—"}</p>
+          <p className="truncate text-xs text-gray-500">{log.admin?.email || "—"}</p>
+        </div>
+        {log.action && (
+          <span className="shrink-0 rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-700 ring-1 ring-inset ring-green-600/15">
+            {formatAction(log.action)}
+          </span>
+        )}
+      </div>
+      {(log.targetType || log.targetId) && (
+        <p className="truncate text-xs text-gray-600">
+          <span className="font-medium text-gray-800">{log.targetType}</span> {log.targetId}
+        </p>
+      )}
+      {details.length > 0 && (
+        <p className="break-all rounded-lg bg-gray-50 px-2.5 py-1.5 text-xs text-gray-600">
+          {details.map(([key, value]) => `${key}: ${value}`).join(" · ")}
+        </p>
+      )}
+      <p className="text-xs text-gray-400">
+        {when.date}
+        {when.time && ` ${when.time}`} · {log.ip || "—"} · <span title={log.userAgent}>{deviceName(log.userAgent)}</span>
+      </p>
+    </li>
+  );
+};
+
 /** Super-admin view of who did what, filterable by date and paginated. */
 const AuditLogs = () => {
   const isSuperAdmin = getRole() === "super_admin";
@@ -137,31 +173,31 @@ const AuditLogs = () => {
 
   return (
     <section className="min-w-0 w-full space-y-6" aria-label="Audit logs">
-      <form onSubmit={handleFilter} className={`${CARD} grid gap-4 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-4`} noValidate>
-        <label className={`${LABEL} mb-0 flex flex-col gap-1.5`}>
+      <form onSubmit={handleFilter} className={`${CARD} grid grid-cols-2 gap-2.5 p-3 sm:gap-4 sm:p-5 lg:grid-cols-4`} noValidate>
+        <label className={COMPACT_LABEL}>
           From
           <input
             type="date"
             value={draft.startDate}
             onChange={(event) => setDraft((current) => ({ ...current, startDate: event.target.value }))}
-            className={INPUT}
+            className={COMPACT_INPUT}
           />
         </label>
-        <label className={`${LABEL} mb-0 flex flex-col gap-1.5`}>
+        <label className={COMPACT_LABEL}>
           To
           <input
             type="date"
             value={draft.endDate}
             onChange={(event) => setDraft((current) => ({ ...current, endDate: event.target.value }))}
-            className={INPUT}
+            className={COMPACT_INPUT}
           />
         </label>
-        <label className={`${LABEL} mb-0 flex flex-col gap-1.5`}>
+        <label className={COMPACT_LABEL}>
           Rows per page
           <select
             value={params.limit}
             onChange={(event) => setParams((current) => ({ ...current, limit: Number(event.target.value), page: 1 }))}
-            className={INPUT}
+            className={COMPACT_INPUT}
           >
             {PAGE_SIZES.map((size) => (
               <option key={size} value={size}>
@@ -173,11 +209,11 @@ const AuditLogs = () => {
         <button
           type="submit"
           disabled={logs.isFetching}
-          className={`${BUTTON_PRIMARY} self-end`}
+          className={`${BUTTON_PRIMARY} self-end py-2 sm:py-2.5`}
         >
           Apply filters
         </button>
-        {rangeError && <p className="text-sm text-red-600 sm:col-span-2 lg:col-span-4">{rangeError}</p>}
+        {rangeError && <p className="col-span-2 text-sm text-red-600 lg:col-span-4">{rangeError}</p>}
       </form>
 
       {logs.isError && (
@@ -196,7 +232,13 @@ const AuditLogs = () => {
         </div>
       ) : (
         rows.length > 0 && (
-          <div className={`${CARD} overflow-x-auto ${logs.isFetching ? "opacity-60" : ""}`}>
+          <div className={`${CARD} overflow-hidden ${logs.isFetching ? "opacity-60" : ""}`}>
+            <ul className="divide-y divide-gray-100 md:hidden">
+              {rows.map((log) => (
+                <LogCard key={log._id} log={log} />
+              ))}
+            </ul>
+            <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[900px] table-fixed text-left text-sm">
               <thead className={TABLE_HEAD}>
                 <tr>
@@ -215,11 +257,12 @@ const AuditLogs = () => {
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
         )
       )}
 
-      <nav className="flex items-center justify-between text-sm" aria-label="Audit log pages">
+      <nav className="flex flex-wrap items-center justify-between gap-2 text-sm" aria-label="Audit log pages">
         <span className="text-gray-500">
           Page {page} of {pageCount} · {total.toLocaleString()} entries
         </span>

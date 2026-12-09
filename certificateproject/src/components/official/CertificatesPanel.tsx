@@ -119,7 +119,7 @@ const CertificatesPanel = () => {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
         <StatCard label="Issued" value={list.length} icon={Award} tone="blue" loading={certificates.isLoading} />
         <StatCard label="Valid" value={list.length - revokedCount} icon={BadgeCheck} tone="green" loading={certificates.isLoading} />
         <StatCard label="Revoked" value={revokedCount} icon={Ban} tone="red" loading={certificates.isLoading} />

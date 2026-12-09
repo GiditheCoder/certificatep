@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { ArrowLeft, FileText, Loader2, Pencil } from "lucide-react";
-import Bg from "../images/Bg.png";
+import { FileText, Loader2, Pencil } from "lucide-react";
 import { isEditableApplication, useApplication, useResubmitApplication } from "@/api/applications";
 import { getErrorMessage } from "@/lib/http";
-import ApplicantHeader from "@/components/layout/ApplicantHeader";
+import StaffLayout from "@/components/staff/StaffLayout";
+import { ALERT_ERROR, BUTTON_PRIMARY, CARD } from "@/components/staff/styles";
+import { LoadingState } from "@/components/staff/ui";
 import ApplicationSteps from "./application/ApplicationSteps";
 import PaymentMethodModal from "./application/PaymentMethodModal";
 import type { Application } from "@/types/api";
@@ -94,59 +95,50 @@ const ApplicationReview = () => {
 
   if (error) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-4 text-center">
-        <p className="text-gray-700" role="alert">
-          {getErrorMessage(error, "Could not load your application. Please try again.")}
-        </p>
-        <Link to="/dashboard" className="rounded-lg bg-green-700 px-5 py-2.5 font-semibold text-white hover:bg-green-800">
-          Go to dashboard
-        </Link>
-      </div>
+      <StaffLayout title="Review your application" back={{ to: "/dashboard", label: "Back to dashboard" }} width="narrow">
+        <div className="space-y-4">
+          <p className={ALERT_ERROR} role="alert">
+            {getErrorMessage(error, "Could not load your application. Please try again.")}
+          </p>
+          <Link to="/dashboard" className={BUTTON_PRIMARY}>
+            Go to dashboard
+          </Link>
+        </div>
+      </StaffLayout>
     );
   }
 
   if (isLoading || !application) {
     return (
-      <div className="flex min-h-screen items-center justify-center" role="status">
-        <Loader2 className="h-8 w-8 animate-spin text-green-700" aria-label="Loading your application" />
-      </div>
+      <StaffLayout title="Review your application" width="narrow">
+        <div className={CARD}>
+          <LoadingState label="Loading your application…" />
+        </div>
+      </StaffLayout>
     );
   }
 
   return (
-    <div className="min-h-screen bg-cover bg-center bg-no-repeat bg-fixed" style={{ backgroundImage: `url(${Bg})` }}>
-      <ApplicantHeader />
-
-      {editable && (
-        <Link
-          to={editHref}
-          className="mx-auto mt-6 flex w-fit items-center justify-center gap-2 text-gray-600 transition-colors hover:text-gray-900 sm:ml-6"
-        >
-          <ArrowLeft className="h-5 w-5" />
-          <span className="text-sm font-medium">Back to form</span>
-        </Link>
-      )}
-
-      <div className="mx-auto max-w-2xl px-4 py-8">
-        <div className="rounded-xl bg-white p-6 shadow-md sm:p-8">
+    <StaffLayout
+      title="Review your application"
+      description={
+        resubmitting
+          ? "Your changes have been saved. Check every detail, then confirm the declaration to resubmit."
+          : editable
+            ? "Your application has been saved. Check every detail, then confirm the declaration to pay."
+            : "This application has already been paid for."
+      }
+      back={editable ? { to: editHref, label: "Back to form" } : { to: "/dashboard", label: "Back to dashboard" }}
+      width="narrow"
+    >
+        <div className={`${CARD} p-4 sm:p-8`}>
           <ApplicationSteps current={2} />
 
-          <div className="mb-6 text-center">
-            <h1 className="mb-2 text-2xl font-bold text-gray-900">Review your application</h1>
-            <p className="text-sm font-medium text-gray-600">
-              {resubmitting
-                ? "Your changes have been saved. Check every detail, then confirm the declaration to resubmit."
-                : editable
-                  ? "Your application has been saved. Check every detail, then confirm the declaration to pay."
-                  : "This application has already been paid for."}
-            </p>
-          </div>
-
-          <div className="mb-6 flex items-center gap-4 rounded-lg border border-gray-200 p-4">
+          <div className="mb-6 flex items-center gap-4 rounded-2xl bg-gray-50/80 p-4 ring-1 ring-inset ring-gray-200/70">
             {application.passport ? (
-              <img src={application.passport} alt="Passport" className="h-24 w-24 rounded-lg border object-cover" />
+              <img src={application.passport} alt="Passport" className="h-20 w-20 rounded-2xl object-cover shadow-sm ring-2 ring-white sm:h-24 sm:w-24" />
             ) : (
-              <div className="flex h-24 w-24 items-center justify-center rounded-lg bg-gray-100 text-xs text-gray-500">
+              <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-gray-100 text-xs text-gray-500 sm:h-24 sm:w-24">
                 No photo
               </div>
             )}
@@ -183,7 +175,7 @@ const ApplicationReview = () => {
                   </Link>
                 )}
               </div>
-              <dl className="divide-y divide-gray-100 rounded-lg border border-gray-200">
+              <dl className="divide-y divide-gray-100 rounded-xl border border-gray-200/80">
                 {section.rows
                   .filter(([, value]) => value != null && String(value).trim() !== "")
                   .map(([label, value]) => (
@@ -199,8 +191,8 @@ const ApplicationReview = () => {
           {editable ? (
             <>
               <label
-                className={`mt-6 flex cursor-pointer items-start gap-3 rounded-lg border p-4 ${
-                  declared ? "border-green-700 bg-green-50" : "border-gray-200"
+                className={`mt-6 flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition ${
+                  declared ? "border-green-500 bg-green-50/70 ring-4 ring-green-500/10" : "border-gray-200 hover:bg-gray-50"
                 }`}
               >
                 <input
@@ -216,7 +208,7 @@ const ApplicationReview = () => {
                 type="button"
                 onClick={handleContinue}
                 disabled={!declared || resubmit.isPending}
-                className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg bg-green-700 py-3 font-semibold text-white transition-colors hover:bg-green-800 disabled:cursor-not-allowed disabled:bg-green-500"
+                className={`${BUTTON_PRIMARY} mt-6 w-full py-3`}
               >
                 {resubmit.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                 {resubmitting ? "Resubmit for review" : "Continue to payment"}
@@ -226,20 +218,19 @@ const ApplicationReview = () => {
             <button
               type="button"
               onClick={() => navigate("/dashboard")}
-              className="mt-6 w-full rounded-lg bg-green-700 py-3 font-semibold text-white hover:bg-green-800"
+              className={`${BUTTON_PRIMARY} mt-6 w-full py-3`}
             >
               Go to dashboard
             </button>
           )}
         </div>
-      </div>
 
       <PaymentMethodModal
         open={paymentOpen && editable && !resubmitting}
         applicationId={id}
         onClose={() => setPaymentOpen(false)}
       />
-    </div>
+    </StaffLayout>
   );
 };
 

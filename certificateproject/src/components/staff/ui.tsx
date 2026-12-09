@@ -53,15 +53,17 @@ interface StatCardProps {
 }
 
 export const StatCard = ({ label, value, icon: Icon, tone = "green", hint, loading }: StatCardProps) => (
-  <div className={`${CARD} p-5`}>
-    <div className="flex items-start justify-between gap-3">
-      <p className="text-sm font-medium text-gray-500">{label}</p>
-      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset ${TONES[tone]}`}>
-        <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+  <div className={`${CARD} p-3.5 sm:p-5`}>
+    <div className="flex items-start justify-between gap-2 sm:gap-3">
+      <p className="text-xs font-medium leading-snug text-gray-500 sm:text-sm">{label}</p>
+      <span
+        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset sm:h-9 sm:w-9 sm:rounded-xl ${TONES[tone]}`}
+      >
+        <Icon className="h-3.5 w-3.5 sm:h-[18px] sm:w-[18px]" aria-hidden="true" />
       </span>
     </div>
-    <p className="mt-3 text-3xl font-semibold tracking-tight text-gray-900 tabular-nums">
-      {loading ? <span className="inline-block h-8 w-16 animate-pulse rounded-lg bg-gray-100 align-middle" /> : value}
+    <p className="mt-1.5 text-xl font-semibold tracking-tight text-gray-900 tabular-nums sm:mt-3 sm:text-3xl">
+      {loading ? <span className="inline-block h-6 w-12 animate-pulse rounded-lg bg-gray-100 align-middle sm:h-8 sm:w-16" /> : value}
     </p>
     {hint && <p className="mt-1 text-xs text-gray-500">{hint}</p>}
   </div>
@@ -78,7 +80,7 @@ interface SegmentedTabsProps<T extends string | undefined> {
 
 /** Pill-style tab switcher. */
 export const SegmentedTabs = <T extends string | undefined>({ label, options, value, onChange }: SegmentedTabsProps<T>) => (
-  <div role="tablist" aria-label={label} className="inline-flex max-w-full overflow-x-auto rounded-xl bg-gray-100 p-1">
+  <div role="tablist" aria-label={label} className="flex w-full overflow-x-auto rounded-xl bg-gray-100 p-1 sm:inline-flex sm:w-auto sm:max-w-full">
     {options.map((option) => {
       const active = option.value === value;
       return (
@@ -88,7 +90,7 @@ export const SegmentedTabs = <T extends string | undefined>({ label, options, va
           role="tab"
           aria-selected={active}
           onClick={() => onChange(option.value)}
-          className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm font-medium transition ${
+          className={`flex flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-medium transition sm:flex-none sm:px-3.5 sm:text-sm ${
             active ? "bg-white text-gray-900 shadow-sm ring-1 ring-gray-200/70" : "text-gray-500 hover:text-gray-800"
           }`}
         >

@@ -1,6 +1,7 @@
 import type { FormEvent } from "react";
 import { toast } from "react-toastify";
-import { KeyRound, Loader2 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { BadgeCheck, KeyRound, Loader2, ShieldAlert } from "lucide-react";
 import type { ChangePasswordInput } from "@/api/auth";
 import { useChangePasswordFor } from "@/components/auth/audience";
 import { useUser } from "@/context/userContext";
@@ -11,7 +12,7 @@ import { isStrongPassword } from "@/lib/validation";
 import PasswordInput from "@/components/ui/PasswordInput";
 import PasswordRules from "@/components/ui/PasswordRules";
 import StaffLayout from "./StaffLayout";
-import { BUTTON_PRIMARY, FIELD_ERROR, LABEL, inputClass } from "./styles";
+import { ALERT_WARNING, BUTTON_PRIMARY, FIELD_ERROR, LABEL, inputClass } from "./styles";
 import { Avatar, Card } from "./ui";
 
 const INITIAL: ChangePasswordInput = { oldPassword: "", newPassword: "", confirmNewPassword: "" };
@@ -29,15 +30,18 @@ const Detail = ({ label, value }: { label: string; value: string | undefined }) 
   </div>
 );
 
-/** Staff settings: the signed-in account's details and changing its password. */
+/** Account settings for any signed-in user: their details and changing their password. */
 const StaffSettings = () => {
   const { user } = useUser();
-  const changePassword = useChangePasswordFor("staff");
+  const role = getRole(user);
+  const applicant = role === "applicant";
+  const verified = Boolean(user && "state" in user && user.state === "verified");
+  const changePassword = useChangePasswordFor(applicant ? "applicant" : "staff");
   const { values, errors, handleChange, reset, validate } = useFormFields(INITIAL);
 
   const admin = user && "role" in user ? user : null;
   const name = user ? `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() : "";
-  const roleLabel = getRole(user) === "super_admin" ? "Super admin" : "LGA official";
+  const roleLabel = applicant ? "Applicant" : role === "super_admin" ? "Super admin" : "LGA official";
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -69,11 +73,15 @@ const StaffSettings = () => {
   return (
     <StaffLayout title="Settings" description="Your account details and password.">
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-        <Card title="Profile" description="Contact a super admin to change these details.">
+        <div className="space-y-6">
+        <Card
+          title="Profile"
+          description={applicant ? "The details you signed up with." : "Contact a super admin to change these details."}
+        >
           <div className="mb-6 flex items-center gap-4">
             <Avatar name={name} size="md" />
             <div className="min-w-0">
-              <p className="truncate text-base font-semibold capitalize text-gray-900">{name || "Staff"}</p>
+              <p className="truncate text-base font-semibold capitalize text-gray-900">{name || roleLabel}</p>
               <span className="mt-1 inline-flex items-center rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-700 ring-1 ring-inset ring-green-600/15">
                 {roleLabel}
               </span>
@@ -82,11 +90,37 @@ const StaffSettings = () => {
           <dl className="grid gap-5 sm:grid-cols-2">
             <Detail label="Email" value={user?.email} />
             <Detail label="Phone" value={user?.phone} />
-            <Detail label="Position" value={admin?.position} />
-            <Detail label="Staff ID" value={admin?.staffID} />
-            <Detail label="LGA" value={admin?.lga} />
+            {!applicant && (
+              <>
+                <Detail label="Position" value={admin?.position} />
+                <Detail label="Staff ID" value={admin?.staffID} />
+                <Detail label="LGA" value={admin?.lga} />
+              </>
+            )}
           </dl>
         </Card>
+
+        {applicant && (
+          <Card title="Email verification">
+            {verified ? (
+              <p className="flex items-center gap-2.5 text-sm text-gray-700">
+                <BadgeCheck className="h-5 w-5 text-green-600" aria-hidden="true" />
+                Your email is verified. You can start applications.
+              </p>
+            ) : (
+              <div className={`${ALERT_WARNING} flex flex-wrap items-center justify-between gap-3`}>
+                <span className="flex items-center gap-2.5">
+                  <ShieldAlert className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  Verify your email before you can apply.
+                </span>
+                <Link to="/request-email-verify" className={BUTTON_PRIMARY}>
+                  Verify email
+                </Link>
+              </div>
+            )}
+          </Card>
+        )}
+        </div>
 
         <Card
           title={
