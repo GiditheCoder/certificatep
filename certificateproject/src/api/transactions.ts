@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "@/api/queryKeys";
 import { http, unwrap } from "@/lib/http";
 
 export type TransactionSource = "application" | "certificate";
@@ -110,6 +111,15 @@ export const useTransferConfirmation = ({
   }, [startedAt]);
 
   const status = query.data?.status;
+
+  // A confirmed payment moves the application on (or completes the certificate request).
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (status !== "completed") return;
+    void queryClient.invalidateQueries({
+      queryKey: source === "application" ? queryKeys.applications.all : queryKeys.certificates.all,
+    });
+  }, [status, source, queryClient]);
   const phase: TransferPhase =
     status === "completed"
       ? "completed"

@@ -116,7 +116,11 @@ export const adminApi = {
 
 // ---------------------------------------------------------------- hooks
 
-export const useAdminLogin = () => useMutation({ mutationFn: adminApi.login });
+/** Drops cached data from any previous account, so it never shows for the new one. */
+export const useAdminLogin = () => {
+  const queryClient = useQueryClient();
+  return useMutation({ mutationFn: adminApi.login, onSuccess: () => queryClient.removeQueries() });
+};
 export const useRegisterAdmin = () => useMutation({ mutationFn: adminApi.register });
 export const useAdminChangePassword = () => useMutation({ mutationFn: adminApi.changePassword });
 export const useAdminForgotPassword = () => useMutation({ mutationFn: adminApi.forgotPassword });
@@ -145,7 +149,13 @@ export const useReviewApplication = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: adminApi.reviewApplication,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.admin.all }),
+    // Approving issues a certificate, and both outcomes change the application's status.
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.admin.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.certificates.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.applications.all }),
+      ]),
   });
 };
 

@@ -102,6 +102,11 @@ export const useRevokeCertificate = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: certificatesApi.revoke,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.certificates.all }),
+    // Revoking also changes the staff application lists and summary counts.
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.certificates.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.admin.all }),
+      ]),
   });
 };

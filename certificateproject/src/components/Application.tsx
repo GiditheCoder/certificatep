@@ -7,6 +7,7 @@ import {
   applicationsApi,
   findResumableApplication,
   useCreateApplication,
+  useRefreshApplications,
   useUpdateApplication,
 } from "@/api/applications";
 import { useUser } from "@/context/userContext";
@@ -61,6 +62,7 @@ const Application = () => {
 
   const createApplication = useCreateApplication();
   const updateApplication = useUpdateApplication();
+  const refreshApplications = useRefreshApplications();
   const face = useFaceDetection();
 
   const [values, setValues] = useState<ApplicationFormValues>(EMPTY_FORM);
@@ -82,10 +84,11 @@ const Application = () => {
   // Flutterwave sends the user back with ?status=successful after paying online.
   useEffect(() => {
     if (paymentStatus !== "successful") return undefined;
+    void refreshApplications();
     toast.success("🎉 Payment confirmed successfully!");
     const timer = window.setTimeout(() => navigate("/successful"), 1000);
     return () => window.clearTimeout(timer);
-  }, [paymentStatus, navigate]);
+  }, [paymentStatus, navigate, refreshApplications]);
 
   // Load the application being edited (?id=...) or resume the latest unpaid one.
   useEffect(() => {

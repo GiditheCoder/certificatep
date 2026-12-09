@@ -1,4 +1,4 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { http, unwrap } from "@/lib/http";
 import { setSession } from "@/lib/session";
 import type { User } from "@/types/api";
@@ -68,7 +68,11 @@ export const authApi = {
 // ---------------------------------------------------------------- hooks
 
 export const useSignup = () => useMutation({ mutationFn: authApi.signup });
-export const useLogin = () => useMutation({ mutationFn: authApi.login });
+/** Drops cached data from any previous account, so it never shows for the new one. */
+export const useLogin = () => {
+  const queryClient = useQueryClient();
+  return useMutation({ mutationFn: authApi.login, onSuccess: () => queryClient.removeQueries() });
+};
 export const useVerifyEmail = () => useMutation({ mutationFn: authApi.verifyEmail });
 export const useRequestEmailVerification = () =>
   useMutation({ mutationFn: (input: { email: string } | undefined) => authApi.requestEmailVerification(input) });

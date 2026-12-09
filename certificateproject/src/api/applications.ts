@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { http, toFormData, unwrap } from "@/lib/http";
 import { queryKeys } from "./queryKeys";
@@ -115,8 +116,9 @@ export const useUpdateApplication = () => {
   });
 };
 
-export const usePayForApplication = () =>
-  useMutation({
+export const usePayForApplication = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
     mutationFn: ({
       id,
       paymentMethod,
@@ -124,4 +126,25 @@ export const usePayForApplication = () =>
       id: string;
       paymentMethod: PaymentMethod;
     }) => applicationsApi.pay(id, paymentMethod),
+    // Starting a payment can change the application's status and payment details.
+    onSettled: (_data, _error, { id }) =>
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.applications.detail(id),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.applications.mine(),
+        }),
+      ]),
   });
+};
+
+/** Refetches the applicant's applications after a payment confirmed outside a mutation. */
+export const useRefreshApplications = () => {
+  const queryClient = useQueryClient();
+  return useCallback(
+    () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.applications.all }),
+    [queryClient],
+  );
+};
