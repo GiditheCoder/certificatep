@@ -33,7 +33,7 @@ const NavLinks = ({ items, onNavigate }: { items: NavItem[]; onNavigate: () => v
               state={item.state}
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
-              className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition outline-none ${
+              className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
                 active ? "bg-green-50 text-green-800" : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
               }`}
             >
@@ -174,7 +174,7 @@ const StaffLayout = ({ title, description, actions, back, children, width = "wid
                       state={item.state}
                       onClick={() => setSheetOpen(false)}
                       aria-current={active ? "page" : undefined}
-                      className={`flex h-full flex-col items-center gap-2 rounded-2xl px-2 py-3.5 text-center text-xs font-medium transition outline-none ${
+                      className={`flex h-full flex-col items-center gap-2 rounded-2xl px-2 py-3.5 text-center text-xs font-medium transition ${
                         active
                           ? "bg-green-600 text-white shadow-md shadow-green-600/25"
                           : "bg-white/70 text-gray-700 ring-1 ring-gray-900/5 hover:bg-white"
