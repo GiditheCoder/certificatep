@@ -111,7 +111,7 @@ const ApplicationReview = () => {
         editable
             ? "Your application has been saved. Check every detail, then confirm the declaration to pay."
             : application?.status === "rejected"
-              ? "This application was rejected. Update it from the form to send it back for review."
+              ? `This application was rejected${application?.rejectionReason ? ` (reason: ${application.rejectionReason})` : ""}. Update it from the form to send it back for review.`
               : "This application has already been paid for."
       }
       back={editable ? { to: editHref, label: "Back to form" } : { to: "/dashboard", label: "Back to dashboard" }}

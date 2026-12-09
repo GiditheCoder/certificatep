@@ -199,6 +199,11 @@ const ApplicationsPanel = () => {
                       Applied {formatDate(app.createdAt)}
                       {app.nativeTown ? ` · ${app.nativeTown}` : ""}
                     </span>
+                    {app.reviewStatus === "rejected" && (
+                      <span className="mt-1 line-clamp-2 block text-xs text-red-600" title={app.rejectionReason}>
+                        Reason: {app.rejectionReason || "No reason was given."}
+                      </span>
+                    )}
                   </span>
                   <StatusBadge status={app.reviewStatus} />
                   <ChevronRight

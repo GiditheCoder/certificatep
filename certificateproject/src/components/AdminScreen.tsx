@@ -160,6 +160,11 @@ const AdminScreen = () => {
                       <span className="capitalize">{app.lga || "—"}</span> · {formatDate(app.createdAt)} ·{" "}
                       <span className="font-mono">{app._id.slice(-8).toUpperCase()}</span>
                     </p>
+                    {app.status === "rejected" && (
+                      <p className="mt-0.5 line-clamp-2 text-xs text-red-600" title={app.rejectionReason}>
+                        Reason: {app.rejectionReason || "No reason was given."}
+                      </p>
+                    )}
                   </div>
                 </li>
               ))}
@@ -191,6 +196,11 @@ const AdminScreen = () => {
                     <td className="whitespace-nowrap px-5 py-3.5 text-gray-600">{formatDate(app.createdAt)}</td>
                     <td className="px-5 py-3.5">
                       <StatusBadge status={app.status} />
+                      {app.status === "rejected" && (
+                        <p className="mt-1 max-w-[16rem] truncate text-xs text-red-600" title={app.rejectionReason}>
+                          {app.rejectionReason || "No reason was given."}
+                        </p>
+                      )}
                     </td>
                   </tr>
                 ))}
