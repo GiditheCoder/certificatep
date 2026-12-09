@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import PageLoader from "@/components/ui/PageLoader";
 import AppProviders from "./AppProviders";
+import PageTitle from "./PageTitle";
 import RequireAuth from "./RequireAuth";
 import SessionExpiryHandler from "./SessionExpiryHandler";
 
@@ -39,6 +40,7 @@ const App = () => (
   <AppProviders>
     <BrowserRouter>
       <SessionExpiryHandler />
+      <PageTitle />
       <Suspense fallback={<PageLoader />}>
       <Routes>
         {/* ---------- Public ---------- */}
