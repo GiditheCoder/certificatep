@@ -273,7 +273,8 @@ const Application = () => {
       )}
 
       <div className={`${CARD} p-4 sm:p-8`}>
-          <ApplicationSteps current={1} />
+          {/* No payment step when fixing a rejected application: it was already paid for. */}
+          {!resubmitting && <ApplicationSteps current={1} />}
           <p className="mb-6 rounded-xl bg-gray-50 px-4 py-2.5 text-xs text-gray-500">
             Your details are saved when you click Save and Continue, so you can finish on any device.
           </p>
