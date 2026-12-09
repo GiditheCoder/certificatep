@@ -2,17 +2,75 @@ import React, { useState, useRef, useEffect } from "react";
 import { ArrowLeft, Bell, LogOutIcon, AlertCircle } from "lucide-react";
 import Bg from "../images/Bg.png";
 import StateLogo from "../images/owode.jpeg";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import CloseLogo from "../images/close.png";
 import MenuLogo from "../images/menu.png";
 import axios from "axios";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import * as faceapi from "face-api.js";
+import ApplicationSteps from "./application/ApplicationSteps";
+import {
+  createApplication,
+  findResumableApplication,
+  getApplication,
+  getErrorMessage,
+  getUserApplications,
+  updateApplication,
+} from "../lib/applicationApi";
+
+const EMPTY_FORM = {
+  fullNames: "",
+  dateOfBirth: "",
+  fatherNames: "",
+  motherNames: "",
+  nativeTown: "",
+  nativePoliticalWard: "",
+  nativePollingUnit: "",
+  village: "",
+  communityHead: "",
+  communityHeadContact: "",
+  currentAddress: "",
+  lga: "",
+  nin: "",
+  stateOfOrigin: "",
+  passport: null, // only holds a newly picked File; the saved one lives in existingFiles
+  isResidentOfOgun: "",
+  lgaOfResident: "",
+  docFromCommunityHead: null, // optional, same rule as passport
+};
+
+const NO_FILES = { passport: null, docFromCommunityHead: null };
+
+/** Maps an application returned by the backend onto the form's shape. */
+const applicationToForm = (app) => ({
+  ...EMPTY_FORM,
+  ...Object.fromEntries(
+    Object.keys(EMPTY_FORM)
+      .filter((key) => typeof app[key] === "string")
+      .map((key) => [key, app[key]])
+  ),
+  dateOfBirth: app.dateOfBirth ? String(app.dateOfBirth).slice(0, 10) : "",
+  isResidentOfOgun: typeof app.isResidentOfOgun === "boolean" ? app.isResidentOfOgun : "",
+  passport: null,
+  docFromCommunityHead: null,
+});
+
+/** Comparable fingerprint of the form, used to skip no-op updates. */
+const snapshotOf = (data) =>
+  JSON.stringify(
+    Object.entries(data).map(([key, value]) => [
+      key,
+      value instanceof Blob ? `file:${value.name}:${value.size}:${value.lastModified}` : value,
+    ])
+  );
 
 const Application = () => {
   const navigate = useNavigate();
-  const baseURL = "https://certapp-aae046f75d3f.herokuapp.com";
+  const [searchParams] = useSearchParams();
+  const editId = searchParams.get("id");
+  const startNew = searchParams.get("new") === "1";
+  const returningFromPayment = Boolean(searchParams.get("status"));
   const fileInputRef = useRef(null);
   const imageRef = useRef(null);
   const canvasRef = useRef(null);
@@ -21,7 +79,12 @@ const Application = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState("online");
+  // Set once the backend has created the application; later saves become updates.
+  const [applicationId, setApplicationId] = useState(null);
+  const [existingFiles, setExistingFiles] = useState(NO_FILES);
+  const [prefilling, setPrefilling] = useState(true);
+  const savedSnapshot = useRef(null);
+  const loadedId = useRef(null);
   const [modelsLoaded, setModelsLoaded] = useState(false);
   const [isValidatingFace, setIsValidatingFace] = useState(false);
   const [states, setStates] = useState([]);
@@ -36,29 +99,75 @@ const communityDocRef = useRef(null);
 
 
 
-  const [formData, setFormData] = useState({
-    fullNames: "",
-    dateOfBirth: "",
-    fatherNames: "",
-    motherNames: "",
-    nativeTown: "",
-    nativePoliticalWard: "",
-    nativePollingUnit: "",
-    village: "",
-    communityHead: "",
-    communityHeadContact: "",
-    currentAddress: "",
-    lga: "",
-    nin: "",
-    stateOfOrigin: "",
-    passport: null,
-    isResidentOfOgun: "",
-    lgaOfResident: "", // ✅ NEW FIELD
-     docFromCommunityHead: null, // ✅ NEW OPTIONAL FIELD
-  });
+  const [formData, setFormData] = useState(EMPTY_FORM);
 
   
 const isNonOgun = formData.stateOfOrigin.toLowerCase() !== "ogun";
+
+  // Load the application being edited (?id=...) or resume the user's latest unpaid one,
+  // so they can continue on any device.
+  useEffect(() => {
+    if (!localStorage.getItem("token") || returningFromPayment) {
+      setPrefilling(false);
+      return undefined;
+    }
+    if (startNew) {
+      loadedId.current = null;
+      savedSnapshot.current = null;
+      setApplicationId(null);
+      setFormData(EMPTY_FORM);
+      setExistingFiles(NO_FILES);
+      setPreviewUrl(null);
+      setPrefilling(false);
+      return undefined;
+    }
+    if (editId && editId === loadedId.current) {
+      setPrefilling(false);
+      return undefined;
+    }
+
+    let active = true;
+    const load = async () => {
+      setPrefilling(true);
+      try {
+        const app = editId
+          ? await getApplication(editId)
+          : findResumableApplication(await getUserApplications());
+        if (!active || !app) return;
+
+        if (app.status !== "pending_payment") {
+          toast.info("This application has already been paid for and can no longer be edited.");
+          navigate("/dashboard", { replace: true });
+          return;
+        }
+
+        const id = app._id ?? app.id;
+        const values = applicationToForm(app);
+        loadedId.current = id;
+        savedSnapshot.current = snapshotOf(values);
+        setApplicationId(id);
+        setFormData(values);
+        setExistingFiles({
+          passport: app.passport || null,
+          docFromCommunityHead: app.docFromCommunityHead || null,
+        });
+        setPreviewUrl(app.passport || null);
+
+        if (!editId) {
+          navigate(`/application?id=${encodeURIComponent(id)}`, { replace: true });
+          toast.info("We found your unpaid application. Continue where you left off.");
+        }
+      } catch (error) {
+        if (active) toast.error(getErrorMessage(error, "Could not load your saved application."));
+      } finally {
+        if (active) setPrefilling(false);
+      }
+    };
+    load();
+    return () => {
+      active = false;
+    };
+  }, [editId, startNew, returningFromPayment, navigate]);
 
 
   // // ✅ Detect successful payment redirect
@@ -412,7 +521,7 @@ if (formData.nin?.trim() && !/^\d{11}$/.test(formData.nin)) {
   newErrors.nin = "NIN must be exactly 11 digits";
 }
 
-  if (!formData.passport) newErrors.passport = "Required";
+  if (!formData.passport && !existingFiles.passport) newErrors.passport = "Required";
   if (!formData.stateOfOrigin?.trim())
     newErrors.stateOfOrigin = "Please select your State of Origin";
 
@@ -435,95 +544,25 @@ if (formData.nin?.trim() && !/^\d{11}$/.test(formData.nin)) {
   }
 
   setLoading(true);
-
   try {
-    const token = localStorage.getItem("token");
-    if (!token) {
-      toast.error("⚠️ Please log in again.", { position: "top-center" });
-      navigate("/login");
-      return;
+    let id = applicationId;
+    if (!id) {
+      ({ applicationId: id } = await createApplication(formData));
+      loadedId.current = id;
+      setApplicationId(id);
+      // Put the ID in this page's URL so "Back" from the review page edits it
+      // instead of creating a duplicate.
+      navigate(`/application?id=${encodeURIComponent(id)}`, { replace: true });
+    } else if (snapshotOf(formData) !== savedSnapshot.current) {
+      await updateApplication(id, formData);
     }
-
-    // ✅ Handle Ogun State logic before submission
-    let cleanedFormData = { ...formData };
-    if (
-      cleanedFormData.stateOfOrigin &&
-      cleanedFormData.stateOfOrigin.toLowerCase() === "ogun"
-    ) {
-      cleanedFormData.isResidentOfOgun = null;
-      cleanedFormData.lgaOfResident = null;
-    }
-
-    // ✅ Build multipart form data
-    const multipart = new FormData();
-    for (const key in cleanedFormData) {
-      if (
-        cleanedFormData[key] !== null &&
-        cleanedFormData[key] !== undefined &&
-        cleanedFormData[key] !== ""
-      ) {
-        multipart.append(key, cleanedFormData[key]);
-      }
-    }
-
-    // Send the request
-    const endpoint = paymentMethod === "transfer"
-      ? `${baseURL}/api/v1/application/partner`
-      : `${baseURL}/api/v1/application`;
-    const res = await axios.post(
-      endpoint,
-      multipart,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      }
-    );
-
-    console.log("✅ Response:", res.data);
-
-    if (paymentMethod === "transfer") {
-      const paymentData = res.data?.data?.paymentData;
-      const accountData = paymentData?.data ?? paymentData;
-      if (
-        res.data?.success &&
-        accountData?.accountNumber &&
-        accountData?.accountName
-      ) {
-        navigate("/bank-transfer", {
-          state: {
-            transferDetails: {
-              applicationId:
-                res.data.data.applicationId ?? res.data.data.certificateId,
-              accountNumber: accountData.accountNumber,
-              accountName: accountData.accountName,
-              expiryDateTime:
-                accountData.expiryDateTime || accountData.expiryTime,
-            },
-          },
-        });
-      } else {
-        toast.error(res.data?.message || "The bank transfer account could not be created.");
-      }
-    } else if (res.data.success && res.data.data?.paymentLink) {
-      toast.success("✅ Application submitted! Redirecting to payment...");
-      window.location.href = res.data.data.paymentLink;
-    } else {
-      toast.error(res.data.message || "Something went wrong.");
-    }
+    savedSnapshot.current = snapshotOf(formData);
+    navigate(`/application/${encodeURIComponent(id)}/review`);
   } catch (error) {
-    console.error("❌ Submission error:", {
-      status: error.response?.status,
-      response: error.response?.data,
-      message: error.message,
-    });
-    if (error.response?.data?.message) {
-      toast.error(error.response.data.message);
-    } else if (error.response?.status) {
-      toast.error(`Application submission failed (HTTP ${error.response.status}). Please try again later.`);
-    } else {
-      toast.error("Could not reach the application server. Check your connection and try again.");
-    }
+    console.error("Application save error:", error.response?.data || error.message);
+    toast.error(
+      getErrorMessage(error, "Could not reach the application server. Check your connection and try again.")
+    );
   } finally {
     setLoading(false);
   }
@@ -597,6 +636,7 @@ if (formData.nin?.trim() && !/^\d{11}$/.test(formData.nin)) {
       {/* Form Section */}
       <div className="max-w-2xl mx-auto px-4 py-8">
         <div className="p-6 sm:p-8 bg-white rounded-xl shadow-md">
+          <ApplicationSteps current={1} />
           <div className="text-center mb-6">
             <h2 className="text-2xl font-bold text-gray-900 mb-2">
               Apply for Certificate
@@ -604,7 +644,29 @@ if (formData.nin?.trim() && !/^\d{11}$/.test(formData.nin)) {
             <p className="text-gray-600 font-medium text-sm">
               Fill in your personal details below to apply
             </p>
+            <p className="text-gray-500 text-xs mt-1">
+              Your details are saved when you click Save and Continue, so you can finish on any device.
+            </p>
           </div>
+
+          {applicationId && (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-blue-200 bg-blue-50 px-4 py-2 text-sm text-blue-800">
+              <span>You are editing your saved application.</span>
+              <button
+                type="button"
+                onClick={() => navigate("/application?new=1")}
+                className="font-semibold underline hover:text-blue-950"
+              >
+                Start a new application instead
+              </button>
+            </div>
+          )}
+
+          {prefilling && (
+            <div className="mb-4 rounded-md border border-gray-200 bg-gray-50 px-4 py-2 text-sm text-gray-600">
+              Checking for a saved application...
+            </div>
+          )}
 
           {user && (
   <div className="bg-green-50 text-green-800 text-sm font-medium px-4 py-2 rounded-md mb-4 border border-green-200">
@@ -956,6 +1018,21 @@ if (formData.nin?.trim() && !/^\d{11}$/.test(formData.nin)) {
     </div>
   )}
 
+  {!formData.docFromCommunityHead && existingFiles.docFromCommunityHead && (
+    <p className="mt-2 text-xs text-gray-600">
+      Saved document:{" "}
+      <a
+        href={existingFiles.docFromCommunityHead}
+        target="_blank"
+        rel="noreferrer"
+        className="font-medium text-green-700 underline"
+      >
+        view
+      </a>{" "}
+      (upload a new file to replace it)
+    </p>
+  )}
+
   <p className="text-xs text-gray-500 font-medium mt-2">
     Supported formats: PDF(Max: 3MB)
   </p>
@@ -1057,6 +1134,7 @@ if (formData.nin?.trim() && !/^\d{11}$/.test(formData.nin)) {
       type="button"
       onClick={() => {
         setFormData((prev) => ({ ...prev, passport: null }));
+        setExistingFiles((prev) => ({ ...prev, passport: null }));
         setPreviewUrl(null); // ✅ clear preview
         if (fileInputRef.current) fileInputRef.current.value = "";
       }}
@@ -1074,41 +1152,10 @@ if (formData.nin?.trim() && !/^\d{11}$/.test(formData.nin)) {
               </p>
             </div>
 
-            <fieldset className="space-y-3 rounded-lg border border-gray-200 bg-white p-4">
-              <legend className="px-1 text-sm font-semibold text-gray-800">Payment method</legend>
-              <label className="flex cursor-pointer items-start gap-3">
-                <input
-                  type="radio"
-                  name="paymentMethod"
-                  value="online"
-                  checked={paymentMethod === "online"}
-                  onChange={() => setPaymentMethod("online")}
-                  className="mt-1 accent-green-700"
-                />
-                <span>
-                  <span className="block text-sm font-medium text-gray-800">Online payment</span>
-                  <span className="block text-xs text-gray-500">Pay using the existing secure payment page.</span>
-                </span>
-              </label>
-              <label className="flex cursor-pointer items-start gap-3">
-                <input
-                  type="radio"
-                  name="paymentMethod"
-                  value="transfer"
-                  checked={paymentMethod === "transfer"}
-                  onChange={() => setPaymentMethod("transfer")}
-                  className="mt-1 accent-green-700"
-                />
-                <span>
-                  <span className="block text-sm font-medium text-gray-800">Bank transfer</span>
-                  <span className="block text-xs text-gray-500">Generate a temporary account for your application.</span>
-                </span>
-              </label>
-            </fieldset>
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || prefilling}
               className={`w-full flex justify-center items-center gap-2 font-semibold py-3 rounded-lg transition-colors ${
                 loading
                   ? "bg-green-500 cursor-not-allowed text-white"
@@ -1136,10 +1183,10 @@ if (formData.nin?.trim() && !/^\d{11}$/.test(formData.nin)) {
                       fill="currentColor"
                       d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
                   </svg>
-                  <span>Submitting...</span>
+                  <span>Saving...</span>
                 </>
               ) : (
-                "Submit Application"
+                "Save and Continue"
               )}
             </button>
           </form>

@@ -7,6 +7,7 @@ import ForgotPassword from './components/ForgotPassword'
 import ChangePassword from './components/ChangePassword'
 import Dashboard from './components/Dashboard'
 import Application from './components/Application'
+import ApplicationReview from './components/ApplicationReview.jsx'
 import Successful from './components/Successful.jsx'
 import Banktransfer from './components/Banktransfer.jsx'
 import ResetPassword from './components/ResetPassword'
@@ -57,6 +58,8 @@ const App = () => {
         <Route path="/dashboard" element={<Dashboard />} />
         {/* Application page */}
         <Route path="/application" element={<Application />} />
+        {/* Application review & declaration, then payment-method modal */}
+        <Route path="/application/:id/review" element={<ApplicationReview />} />
         {/* Successful payment page */}
         <Route path="/successful" element={<Successful />} />
          {/* Reset Password */}

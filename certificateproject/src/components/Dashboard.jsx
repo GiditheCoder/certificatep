@@ -32,7 +32,6 @@ const Dashboard = () => {
   const [applications, setApplications] = useState([]);
   const [activeTab, setActiveTab] = useState("noapplication");
   const [loading, setLoading] = useState(true);
-  const [retryingPaymentId, setRetryingPaymentId] = useState(null);
 
   useEffect(() => {
     const storedUser = localStorage.getItem("user");
@@ -122,90 +121,15 @@ const Dashboard = () => {
     setMenuOpen(false);
   };
 
-  const handleRetryPayment = async (application) => {
+  // Unpaid applications go back to the review page, where the user can
+  // check/edit their details and choose a payment method again.
+  const handleRetryPayment = (application) => {
     const applicationId = application._id ?? application.id;
     if (!applicationId) {
       toast.error("Application reference is missing. Please try again later.");
       return;
     }
-
-    const token = localStorage.getItem("token");
-    if (!token) {
-      toast.error("Please log in again to retry your payment.");
-      navigate("/login");
-      return;
-    }
-
-    setRetryingPaymentId(applicationId);
-    try {
-      const requestConfig = {
-        headers: { Authorization: `Bearer ${token}` },
-      };
-      const detailsResponse = await axios.get(
-        `${baseURL}/api/v1/application/${encodeURIComponent(applicationId)}`,
-        requestConfig
-      );
-      const details =
-        detailsResponse.data?.data?.application ??
-        detailsResponse.data?.data ??
-        detailsResponse.data;
-      const hasPendingPaymentLink =
-        details &&
-        Object.prototype.hasOwnProperty.call(details, "pendingPaymentLink");
-      const pendingPaymentLink = hasPendingPaymentLink
-        ? details.pendingPaymentLink
-        : application.pendingPaymentLink;
-
-      const response = await axios.post(
-        `${baseURL}/api/v1/application/${pendingPaymentLink ? "" : "partner/"}${encodeURIComponent(applicationId)}/payment`,
-        {},
-        requestConfig
-      );
-      if (!response.data?.success) {
-        throw new Error(response.data?.message || "Unable to retry payment.");
-      }
-
-      if (pendingPaymentLink) {
-        const paymentLink =
-          response.data?.data?.paymentLink ??
-          response.data?.data?.paymentUrl ??
-          response.data?.data?.url ??
-          pendingPaymentLink;
-        window.location.assign(paymentLink);
-        return;
-      }
-
-      const paymentData = response.data?.data?.paymentData;
-      const accountData = paymentData?.data ?? paymentData ?? response.data?.data;
-      if (!accountData?.accountName || !accountData?.accountNumber) {
-        throw new Error(response.data?.message || "Unable to generate bank transfer details.");
-      }
-
-      navigate("/bank-transfer", {
-        state: {
-          transferDetails: {
-            sourceId: applicationId,
-            applicationId:
-              response.data.data.applicationId ??
-              response.data.data.certificateId ??
-              applicationId,
-            accountNumber: accountData.accountNumber,
-            accountName: accountData.accountName,
-            expiryDateTime:
-              accountData.expiryDateTime || accountData.expiryTime,
-          },
-        },
-      });
-    } catch (error) {
-      console.error("Payment retry error:", error.response?.data || error.message);
-      toast.error(
-        error.response?.data?.message ||
-          error.message ||
-          "Unable to retry payment. Please try again."
-      );
-    } finally {
-      setRetryingPaymentId(null);
-    }
+    navigate(`/application/${encodeURIComponent(applicationId)}/review`);
   };
 
   const handleVerifyCertificateDashboard = () => {
@@ -407,10 +331,7 @@ const approvedApps = applications.filter((a) => a.status === "approved");
             app.status === "pending_payment" ? "cursor-pointer hover:bg-gray-50" : ""
           }`}
           onClick={() => {
-            if (
-              app.status === "pending_payment" &&
-              retryingPaymentId !== (app._id ?? app.id)
-            ) {
+            if (app.status === "pending_payment") {
               handleRetryPayment(app);
             }
           }}
@@ -419,8 +340,7 @@ const approvedApps = applications.filter((a) => a.status === "approved");
           onKeyDown={(event) => {
             if (
               app.status === "pending_payment" &&
-              (event.key === "Enter" || event.key === " ") &&
-              retryingPaymentId !== (app._id ?? app.id)
+              (event.key === "Enter" || event.key === " ")
             ) {
               event.preventDefault();
               handleRetryPayment(app);
@@ -459,9 +379,7 @@ const approvedApps = applications.filter((a) => a.status === "approved");
               
              {app.status === "pending_payment" && (
   <p className="text-yellow-600 font-medium text-sm">
-    {retryingPaymentId === (app._id ?? app.id)
-      ? "Generating transfer details..."
-      : "Incomplete payment — click to retry"}
+    Incomplete payment — click to review and pay
   </p>
 )}
 
