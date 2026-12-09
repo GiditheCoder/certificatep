@@ -1,0 +1,64 @@
+/* Toasts slide in from the right and ease back out to the right while fading. */
+@keyframes toast-slide-in {
+  from {
+    transform: translate3d(110%, 0, 0);
+    opacity: 0;
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes toast-slide-out {
+  from {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+  to {
+    transform: translate3d(110%, 0, 0);
+    opacity: 0;
+  }
+}
+
+.toast-slide-in {
+  animation: toast-slide-in 350ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.toast-slide-out {
+  animation: toast-slide-out 400ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+/* Calmer colours (the site's own greens and reds) and a smaller card. */
+:root {
+  --toastify-color-success: #15803d; /* green-700, same as the buttons */
+  --toastify-color-error: #b91c1c; /* red-700 */
+  --toastify-color-warning: #b45309; /* amber-700 */
+  --toastify-color-info: #1d4ed8; /* blue-700 */
+  --toastify-toast-width: 300px;
+  --toastify-toast-min-height: 48px;
+  --toastify-toast-padding: 10px 12px;
+  --toastify-font-family: inherit;
+}
+
+.Toastify__toast {
+  border-radius: 0.625rem;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  box-shadow: 0 8px 20px -12px rgb(0 0 0 / 0.45);
+}
+
+.Toastify__toast-icon {
+  width: 18px;
+}
+
+.Toastify__close-button {
+  opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast-slide-in,
+  .toast-slide-out {
+    animation-duration: 1ms;
+  }
+}
