@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { ArrowLeft, CheckCircle2, Clock3, Landmark, Loader2 } from "lucide-react";
-import { useCheckPartnerTransaction, type TransactionSource } from "@/api/partner";
-import { getErrorMessage } from "@/lib/http";
+import { useTransferConfirmation, type TransactionSource } from "@/api/partner";
+import CopyButton from "@/components/ui/CopyButton";
 import { formatCountdown } from "@/hooks/useCountdown";
 import { isAuthenticated } from "@/lib/session";
 
@@ -46,8 +46,8 @@ const secondsUntil = (timestamp: number | null) =>
   timestamp === null ? null : Math.max(0, Math.floor((timestamp - Date.now()) / 1000));
 
 /**
- * Shows the temporary account to pay into. When the applicant says they have paid,
- * POST /partner/transaction/:sourceId checks whether the transfer arrived.
+ * Shows the temporary account to pay into. Once the applicant says they have paid, the page
+ * keeps checking for the transfer (see useTransferConfirmation) until it is confirmed.
  */
 const Banktransfer = () => {
   const navigate = useNavigate();
@@ -67,10 +67,19 @@ const Banktransfer = () => {
     return () => window.clearInterval(timer);
   }, [expiry]);
 
-  const transaction = useCheckPartnerTransaction();
-  const paid = transaction.data?.complete === true;
+  const confirmation = useTransferConfirmation({ sourceId, source, accountExpired: expired });
+  const paid = confirmation.phase === "completed";
 
-  const handleCheckNow = async () => {
+  useEffect(() => {
+    if (!paid) return;
+    toast.success(
+      isVerificationRequest
+        ? "Transfer confirmed. Your verification code is on its way to your email."
+        : "Transfer confirmed. Your application will now proceed to review."
+    );
+  }, [paid, isVerificationRequest]);
+
+  const handleIHavePaid = () => {
     if (!sourceId) {
       toast.error("The payment reference is missing. Please return and try again.");
       return;
@@ -79,20 +88,7 @@ const Banktransfer = () => {
       toast.error("Please log in to check the transaction for your account.");
       return;
     }
-    try {
-      const result = await transaction.mutateAsync({ sourceId, source });
-      if (result.complete) {
-        toast.success(
-          isVerificationRequest
-            ? "Transfer confirmed. Your verification code is on its way to your email."
-            : "Transfer confirmed. Your application will now proceed to review."
-        );
-      } else {
-        toast.error("Transfer not complete yet. It can take a few minutes, so try again shortly.");
-      }
-    } catch (error) {
-      toast.error(getErrorMessage(error, "We couldn't check your payment status. Please try again."));
-    }
+    confirmation.start();
   };
 
   if (!transferDetails?.accountName || !transferDetails.accountNumber) {
@@ -143,7 +139,10 @@ const Banktransfer = () => {
           </div>
           <div>
             <dt className="mb-1 text-gray-600">Account number</dt>
-            <dd className="select-all text-2xl font-bold tracking-wide">{transferDetails.accountNumber}</dd>
+            <dd className="flex items-center justify-center gap-2 sm:justify-start">
+              <span className="select-all text-2xl font-bold tracking-wide">{transferDetails.accountNumber}</span>
+              <CopyButton value={transferDetails.accountNumber.replace(/\s+/g, "")} label="Account number" />
+            </dd>
           </div>
           {transferDetails.expiryDateTime && (
             <div className="flex items-start justify-center gap-2 border-t border-green-200 pt-4 sm:justify-start">
@@ -175,21 +174,19 @@ const Banktransfer = () => {
               ? "This temporary account has expired."
               : isVerificationRequest
                 ? "Your verification code will be sent to your email after your transfer is confirmed. Complete the transfer before the account expires."
-                : "Complete your transfer before the account expires, then confirm it below."}
+                : "Complete your transfer before the account expires, then tell us below."}
         </p>
 
-        {!paid && !expired && (
+        {confirmation.phase === "idle" && (
           <div className="mt-8">
             <h2 className="mb-4 text-center text-lg font-semibold text-gray-900">Have you made your transfer?</h2>
             <div className="grid gap-3 sm:grid-cols-2">
               <button
                 type="button"
-                onClick={handleCheckNow}
-                disabled={transaction.isPending}
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-green-700 px-5 py-3 font-semibold text-white transition-colors hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60"
+                onClick={handleIHavePaid}
+                className="w-full rounded-lg bg-green-700 px-5 py-3 font-semibold text-white transition-colors hover:bg-green-800"
               >
-                {transaction.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                {transaction.isPending ? "Checking payment..." : "Yes, I have"}
+                Yes, I have
               </button>
               <button
                 type="button"
@@ -203,6 +200,35 @@ const Banktransfer = () => {
                 No, I haven’t
               </button>
             </div>
+          </div>
+        )}
+
+        {confirmation.phase === "confirming" && (
+          <div className="mt-8 rounded-xl border border-green-200 bg-green-50 p-5 text-center" role="status" aria-live="polite">
+            <Loader2 className="mx-auto mb-3 h-7 w-7 animate-spin text-green-700" aria-hidden="true" />
+            <p className="font-semibold text-green-900">Confirming your payment…</p>
+            <p className="mt-1 text-sm text-green-800">
+              This usually takes a minute or two. Keep this page open; it updates by itself.
+            </p>
+            {confirmation.checkFailed && (
+              <p className="mt-2 text-xs text-amber-700">We couldn&apos;t reach the server just now. Trying again…</p>
+            )}
+          </div>
+        )}
+
+        {confirmation.phase === "waiting" && (
+          <div className="mt-8 rounded-xl border border-amber-200 bg-amber-50 p-5 text-center" role="status">
+            <p className="font-semibold text-amber-900">We haven&apos;t received your transfer yet.</p>
+            <p className="mt-1 text-sm text-amber-800">
+              Bank transfers can take a few minutes. If you have sent it, check again shortly.
+            </p>
+            <button
+              type="button"
+              onClick={handleIHavePaid}
+              className="mt-4 rounded-lg bg-green-700 px-5 py-2.5 font-semibold text-white transition-colors hover:bg-green-800"
+            >
+              Check again
+            </button>
           </div>
         )}
 
