@@ -1,7 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { http, toFormData, unwrap } from "@/lib/http";
 import { queryKeys } from "./queryKeys";
-import type { Application, ApplicationInput, PaymentInitiation, PaymentMethod } from "@/types/api";
+import type {
+  Application,
+  ApplicationInput,
+  PaymentInitiation,
+  PaymentMethod,
+} from "@/types/api";
 
 const FILE_FIELDS = ["passport", "docFromCommunityHead"] as const;
 
@@ -9,42 +14,66 @@ const FILE_FIELDS = ["passport", "docFromCommunityHead"] as const;
 
 export const applicationsApi = {
   listMine: async () =>
-    (await unwrap<{ applications: Application[] }>(http.get("/application"))).applications ?? [],
+    (await unwrap<{ applications: Application[] }>(http.get("/application")))
+      .applications ?? [],
 
   get: async (id: string) =>
-    (await unwrap<{ application: Application }>(http.get(`/application/${encodeURIComponent(id)}`))).application,
+    (
+      await unwrap<{ application: Application }>(
+        http.get(`/application/${encodeURIComponent(id)}`),
+      )
+    ).application,
 
   /** Creates the application with status "pending_payment". */
   create: async (input: ApplicationInput) =>
-    (await unwrap<{ application: Application }>(http.post("/application", toFormData(input, FILE_FIELDS))))
-      .application,
+    (
+      await unwrap<{ application: Application }>(
+        http.post("/application", toFormData(input, FILE_FIELDS)),
+      )
+    ).application,
 
   /**
-   * NOTE: PATCH /application/:id is not in the Postman collection yet; the backend must
-   * add it (multipart, same fields as create, only while status is "pending_payment").
-   * Files are only sent when a new one was picked.
+   * PATCH /application/:id: multipart like create, but only the changed fields are needed.
+   * The backend accepts it only before the application is paid for. Files are only sent
+   * when a new one was picked.
    */
   update: async (id: string, input: ApplicationInput) =>
     (
       await unwrap<{ application: Application }>(
-        http.patch(`/application/${encodeURIComponent(id)}`, toFormData(input, FILE_FIELDS))
+        http.patch(
+          `/application/${encodeURIComponent(id)}`,
+          toFormData(input, FILE_FIELDS),
+        ),
       )
     ).application,
 
   pay: (id: string, paymentMethod: PaymentMethod) =>
-    unwrap<PaymentInitiation>(http.post(`/application/${encodeURIComponent(id)}/payment`, { paymentMethod })),
+    unwrap<PaymentInitiation>(
+      http.post(`/application/${encodeURIComponent(id)}/payment`, {
+        paymentMethod,
+      }),
+    ),
 };
 
 /** The most recently updated application still waiting for payment (i.e. still editable). */
-export const findResumableApplication = (applications: readonly Application[]): Application | null =>
+export const findResumableApplication = (
+  applications: readonly Application[],
+): Application | null =>
   [...applications]
     .filter((app) => app.status === "pending_payment")
-    .sort((a, b) => Date.parse(b.updatedAt ?? b.createdAt) - Date.parse(a.updatedAt ?? a.createdAt))[0] ?? null;
+    .sort(
+      (a, b) =>
+        Date.parse(b.updatedAt ?? b.createdAt) -
+        Date.parse(a.updatedAt ?? a.createdAt),
+    )[0] ?? null;
 
 // ---------------------------------------------------------------- hooks
 
 export const useMyApplications = () =>
-  useQuery({ queryKey: queryKeys.applications.mine(), queryFn: applicationsApi.listMine });
+  useQuery({
+    queryKey: queryKeys.applications.mine(),
+    queryFn: applicationsApi.listMine,
+  });
 
 export const useApplication = (id: string | undefined) =>
   useQuery({
@@ -58,8 +87,13 @@ export const useCreateApplication = () => {
   return useMutation({
     mutationFn: applicationsApi.create,
     onSuccess: (application) => {
-      queryClient.setQueryData(queryKeys.applications.detail(application._id), application);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.applications.mine() });
+      queryClient.setQueryData(
+        queryKeys.applications.detail(application._id),
+        application,
+      );
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.applications.mine(),
+      });
     },
   });
 };
@@ -67,16 +101,27 @@ export const useCreateApplication = () => {
 export const useUpdateApplication = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, input }: { id: string; input: ApplicationInput }) => applicationsApi.update(id, input),
+    mutationFn: ({ id, input }: { id: string; input: ApplicationInput }) =>
+      applicationsApi.update(id, input),
     onSuccess: (application) => {
-      queryClient.setQueryData(queryKeys.applications.detail(application._id), application);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.applications.mine() });
+      queryClient.setQueryData(
+        queryKeys.applications.detail(application._id),
+        application,
+      );
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.applications.mine(),
+      });
     },
   });
 };
 
 export const usePayForApplication = () =>
   useMutation({
-    mutationFn: ({ id, paymentMethod }: { id: string; paymentMethod: PaymentMethod }) =>
-      applicationsApi.pay(id, paymentMethod),
+    mutationFn: ({
+      id,
+      paymentMethod,
+    }: {
+      id: string;
+      paymentMethod: PaymentMethod;
+    }) => applicationsApi.pay(id, paymentMethod),
   });
