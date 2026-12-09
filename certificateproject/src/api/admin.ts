@@ -91,7 +91,8 @@ export const adminApi = {
   },
   reviewApplication: ({ id, approve, rejectionReason }: ReviewApplicationInput) =>
     unwrap<unknown>(
-      http.post(`/admin/application/${encodeURIComponent(id)}`, { rejectionReason: rejectionReason ?? "" }, {
+      // The reason is only sent when rejecting; an approval has no body fields.
+      http.post(`/admin/application/${encodeURIComponent(id)}`, approve ? {} : { rejectionReason: rejectionReason ?? "" }, {
         params: { approve },
       })
     ),
