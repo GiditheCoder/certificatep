@@ -1,0 +1,29 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "certificate-portal",
+      "runtimeExecutable": "/Users/mac/.nvm/versions/node/v22.23.5/bin/node",
+      "runtimeArgs": [
+        "certificateproject/node_modules/vite/bin/vite.js",
+        "certificateproject",
+        "--port",
+        "5173",
+        "--strictPort"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "refactor-worktree",
+      "runtimeExecutable": "/Users/mac/.nvm/versions/node/v22.23.5/bin/node",
+      "runtimeArgs": [
+        "/private/tmp/claude-501/s/410521736808/scratchpad/refactor-wt/certificateproject/node_modules/vite/bin/vite.js",
+        "/private/tmp/claude-501/s/410521736808/scratchpad/refactor-wt/certificateproject",
+        "--port",
+        "5174",
+        "--strictPort"
+      ],
+      "port": 5174
+    }
+  ]
+}
