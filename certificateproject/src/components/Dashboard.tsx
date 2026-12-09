@@ -30,10 +30,10 @@ import { ALERT_ERROR, BUTTON_PRIMARY, BUTTON_SECONDARY, CARD } from "@/component
 import { EmptyState, LoadingState, SegmentedTabs, StatCard } from "@/components/staff/ui";
 import type { Application, ApplicationStatus } from "@/types/api";
 
-type Tab = "noapplication" | "pending" | "approved";
+type Tab = "all" | "pending" | "approved";
 
 const TAB_LABELS: Record<Tab, string> = {
-  noapplication: "New Application",
+  all: "All",
   pending: "Pending",
   approved: "Approved",
 };
@@ -79,15 +79,14 @@ const Dashboard = () => {
   const verified = Boolean(user && "state" in user && user.state === "verified");
 
   const { data: applications = [], isLoading, isError } = useMyApplications();
-  const [selectedTab, setSelectedTab] = useState<Tab | null>(null);
+  const [activeTab, setActiveTab] = useState<Tab>("all");
   const [openingCertificateId, setOpeningCertificateId] = useState<string | null>(null);
 
-  // Until the user picks a tab, show "Pending" when there is anything to show.
-  const activeTab: Tab = selectedTab ?? (applications.length > 0 ? "pending" : "noapplication");
   const pendingApps = applications.filter(
     (app) => app.status === "pending" || app.status === "rejected" || app.status === "pending_payment"
   );
   const approvedApps = applications.filter((app) => app.status === "approved");
+  const shownApps = activeTab === "pending" ? pendingApps : activeTab === "approved" ? approvedApps : applications;
 
   const handleNewApplication = () => {
     if (!verified) {
@@ -150,6 +149,76 @@ const Dashboard = () => {
       New application
     </button>
   );
+
+  const renderRow = (app: Application) =>
+    app.status === "approved" ? (
+      <ApplicationRow key={app._id} app={app} detail={`Approved ${formatDate(app.updatedAt)}`}>
+        <button
+          type="button"
+          disabled={openingCertificateId === app._id}
+          className={BUTTON_PRIMARY}
+          onClick={() => openCertificate(app)}
+        >
+          {openingCertificateId === app._id ? (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <Download className="h-4 w-4" aria-hidden="true" />
+          )}
+          {openingCertificateId === app._id ? "Opening…" : "Download"}
+        </button>
+        <button type="button" onClick={() => openForPayment(app)} className={BUTTON_SECONDARY}>
+          <Eye className="h-4 w-4" aria-hidden="true" />
+          View
+        </button>
+        <button
+          type="button"
+          className={BUTTON_SECONDARY}
+          onClick={() => navigate("/certificate-request", { state: { certificateId: app._id } })}
+        >
+          <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+          Send Code
+        </button>
+      </ApplicationRow>
+    ) : (
+      <ApplicationRow
+        key={app._id}
+        app={app}
+        detail={
+          <>
+            <span>Applied {formatDate(app.createdAt)}</span>
+            {app.status === "pending" && <span> · Awaiting approval</span>}
+            {app.status === "pending_payment" && <span className="font-medium text-amber-700"> · Payment not completed</span>}
+            {app.status === "rejected" && (
+              <p className="mt-1 text-sm text-red-600">
+                {app.rejectionReason ? `Reason: ${app.rejectionReason}` : "No reason was given."}
+              </p>
+            )}
+          </>
+        }
+      >
+        {app.status === "pending_payment" ? (
+          <button type="button" onClick={() => openForPayment(app)} className={BUTTON_PRIMARY}>
+            Review and pay
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        ) : (
+          <button type="button" onClick={() => openForPayment(app)} className={BUTTON_SECONDARY}>
+            <Eye className="h-4 w-4" aria-hidden="true" />
+            View
+          </button>
+        )}
+        {(app.status === "rejected" || app.status === "pending") && (
+          <button
+            type="button"
+            onClick={() => navigate(`/application?id=${encodeURIComponent(app._id)}`)}
+            className={app.status === "rejected" ? BUTTON_PRIMARY : BUTTON_SECONDARY}
+          >
+            <Pencil className="h-4 w-4" aria-hidden="true" />
+            {app.status === "rejected" ? "Update application" : "Update"}
+          </button>
+        )}
+      </ApplicationRow>
+    );
 
   return (
     <StaffLayout
@@ -227,9 +296,9 @@ const Dashboard = () => {
             <SegmentedTabs<Tab>
               label="Applications"
               value={activeTab}
-              onChange={setSelectedTab}
+              onChange={setActiveTab}
               options={[
-                { value: "noapplication", label: TAB_LABELS.noapplication },
+                { value: "all", label: TAB_LABELS.all, count: applications.length },
                 { value: "pending", label: TAB_LABELS.pending, count: pendingApps.length },
                 { value: "approved", label: TAB_LABELS.approved, count: approvedApps.length },
               ]}
@@ -239,15 +308,13 @@ const Dashboard = () => {
           <div role="tabpanel">
             {isLoading ? (
               <LoadingState label="Loading application data…" />
-            ) : activeTab === "noapplication" ? (
+            ) : shownApps.length > 0 ? (
+              <ul className="divide-y divide-gray-100">{shownApps.map(renderRow)}</ul>
+            ) : activeTab === "all" ? (
               <EmptyState
                 icon={FilePlus2}
-                title={applications.length === 0 ? "No Applications Yet" : "Start another application"}
-                description={
-                  applications.length === 0
-                    ? "You haven’t started any certificate application yet."
-                    : "Apply for another Certificate of Origin."
-                }
+                title="No Applications Yet"
+                description="You haven’t started any certificate application yet."
                 action={
                   <button type="button" className={BUTTON_PRIMARY} onClick={handleNewApplication}>
                     Start New Application
@@ -255,89 +322,9 @@ const Dashboard = () => {
                 }
               />
             ) : activeTab === "pending" ? (
-              pendingApps.length === 0 ? (
-                <EmptyState icon={Clock3} title="No pending applications" description="Applications you submit show here until they are approved." />
-              ) : (
-                <ul className="divide-y divide-gray-100">
-                  {pendingApps.map((app) => (
-                    <ApplicationRow
-                      key={app._id}
-                      app={app}
-                      detail={
-                        <>
-                          <span>Applied {formatDate(app.createdAt)}</span>
-                          {app.status === "pending" && <span> · Awaiting approval</span>}
-                          {app.status === "pending_payment" && (
-                            <span className="font-medium text-amber-700"> · Payment not completed</span>
-                          )}
-                          {app.status === "rejected" && (
-                            <p className="mt-1 text-sm text-red-600">
-                              {app.rejectionReason ? `Reason: ${app.rejectionReason}` : "No reason was given."}
-                            </p>
-                          )}
-                        </>
-                      }
-                    >
-                      {app.status === "pending_payment" && (
-                        <button type="button" onClick={() => openForPayment(app)} className={BUTTON_PRIMARY}>
-                          Review and pay
-                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                        </button>
-                      )}
-                      {app.status !== "pending_payment" && (
-                        <button type="button" onClick={() => openForPayment(app)} className={BUTTON_SECONDARY}>
-                          <Eye className="h-4 w-4" aria-hidden="true" />
-                          View
-                        </button>
-                      )}
-                      {(app.status === "rejected" || app.status === "pending") && (
-                        <button
-                          type="button"
-                          onClick={() => navigate(`/application?id=${encodeURIComponent(app._id)}`)}
-                          className={app.status === "rejected" ? BUTTON_PRIMARY : BUTTON_SECONDARY}
-                        >
-                          <Pencil className="h-4 w-4" aria-hidden="true" />
-                          {app.status === "rejected" ? "Update application" : "Update"}
-                        </button>
-                      )}
-                    </ApplicationRow>
-                  ))}
-                </ul>
-              )
-            ) : approvedApps.length === 0 ? (
-              <EmptyState icon={Award} title="No approved certificates yet" description="Approved certificates show here, ready to download." />
+              <EmptyState icon={Clock3} title="No pending applications" description="Applications you submit show here until they are approved." />
             ) : (
-              <ul className="divide-y divide-gray-100">
-                {approvedApps.map((app) => (
-                  <ApplicationRow key={app._id} app={app} detail={`Approved ${formatDate(app.updatedAt)}`}>
-                    <button
-                      type="button"
-                      disabled={openingCertificateId === app._id}
-                      className={BUTTON_PRIMARY}
-                      onClick={() => openCertificate(app)}
-                    >
-                      {openingCertificateId === app._id ? (
-                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                      ) : (
-                        <Download className="h-4 w-4" aria-hidden="true" />
-                      )}
-                      {openingCertificateId === app._id ? "Opening…" : "Download"}
-                    </button>
-                    <button type="button" onClick={() => openForPayment(app)} className={BUTTON_SECONDARY}>
-                      <Eye className="h-4 w-4" aria-hidden="true" />
-                      View
-                    </button>
-                    <button
-                      type="button"
-                      className={BUTTON_SECONDARY}
-                      onClick={() => navigate("/certificate-request", { state: { certificateId: app._id } })}
-                    >
-                      <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                      Send Code
-                    </button>
-                  </ApplicationRow>
-                ))}
-              </ul>
+              <EmptyState icon={Award} title="No approved certificates yet" description="Approved certificates show here, ready to download." />
             )}
           </div>
         </section>
