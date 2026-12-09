@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import AppProviders from "./AppProviders";
 import RequireAuth from "./RequireAuth";
 import SessionExpiryHandler from "./SessionExpiryHandler";
@@ -19,18 +19,16 @@ import OfficialLogin from "@/components/OfficialLogin";
 import OfficialSignUp from "@/components/OfficialSignUp";
 import VerifyEmail from "@/components/VerifyEmail";
 import RequestEmailVerification from "@/components/RequestEmailVerification";
-import OfficialScreen from "@/components/OfficialScreen.jsx";
-import ApproveApplications from "@/components/ApproveApplications.jsx";
+import OfficialScreen from "@/components/OfficialScreen";
+import ApproveApplications from "@/components/ApproveApplications";
 import ApprovedCertificate from "@/components/ApprovedCertificate";
 import VerifyCertificate from "@/components/VerifyCertificate";
 import CertValidation from "@/components/CertValidation";
 import CertificateConfirmation from "@/components/CertificateConfirmation";
 import CertificateRequest from "@/components/CertificateRequest";
 import Signatures from "@/components/Signatures";
-import AdminScreen from "@/components/AdminScreen.jsx";
-import AdminSpec from "@/components/AdminSpec.jsx";
-import DownloadReport from "@/components/DownloadReport.jsx";
-import DashboardWithFilter from "@/components/DashboardWithFilter.jsx";
+import AdminSpec from "@/components/AdminSpec";
+import DownloadReport from "@/components/DownloadReport";
 
 const STAFF = ["admin", "super_admin"] as const;
 
@@ -77,10 +75,13 @@ const App = () => (
         {/* ---------- Super admins ---------- */}
         <Route element={<RequireAuth allow={["super_admin"]} />}>
           <Route path="/officialsignup" element={<OfficialSignUp />} />
+          <Route path="/adminspec" element={<AdminSpec />} />
+          {/* Old links to sections of the admin panel. */}
+          <Route path="/adminscreen" element={<Navigate to="/adminspec" replace />} />
+          <Route path="/dashboardwithfilter" element={<Navigate to="/adminspec" replace />} />
         </Route>
 
         {/* ---------- Staff (admin + super admin) ---------- */}
-        {/* TODO(phase 4): restrict super-admin-only screens once their role rules are confirmed. */}
         <Route element={<RequireAuth allow={STAFF} />}>
           <Route path="/officialscreen" element={<OfficialScreen />} />
           <Route path="/officialchangepassword" element={<ChangePassword audience="staff" />} />
@@ -89,13 +90,6 @@ const App = () => (
           {/* Old link: editing now happens on the same page. */}
           <Route path="/update-signatory" element={<Signatures />} />
           <Route path="/downloadreport" element={<DownloadReport />} />
-          {/* Known bug (pre-existing): these are sub-views of AdminSpec and need its callbacks;
-              opened directly, their Back/Apply/Filter buttons throw. Fix or remove in phase 4. */}
-          {/* @ts-expect-error -- rendered without onBack/onApply, as before the port */}
-          <Route path="/dashboardwithfilter" element={<DashboardWithFilter />} />
-          {/* @ts-expect-error -- rendered without onOpenFilter, as before the port */}
-          <Route path="/adminscreen" element={<AdminScreen />} />
-          <Route path="/adminspec" element={<AdminSpec />} />
         </Route>
       </Routes>
     </BrowserRouter>

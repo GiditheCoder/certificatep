@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { http, unwrap } from "@/lib/http";
 import { setSession } from "@/lib/session";
 import { queryKeys } from "./queryKeys";
@@ -35,6 +35,24 @@ export interface ApplicationReportInput {
 
 export type ReviewStatus = "pending" | "approved" | "rejected";
 
+export interface AuditLogParams {
+  page?: number;
+  limit?: number;
+  startDate?: string;
+  endDate?: string;
+}
+
+export interface Page<T> {
+  data: T[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+/** Leaves out blank filters so the API doesn't receive `lga=` and the like. */
+const dropEmpty = <T extends object>(params: T): Partial<T> =>
+  Object.fromEntries(Object.entries(params).filter(([, value]) => value !== "" && value !== undefined && value !== null)) as Partial<T>;
+
 /** UNCONFIRMED: list endpoints have no example response; screens fall back across several shapes. */
 const pickApplications = (data: unknown): Application[] => {
   if (Array.isArray(data)) return data as Application[];
@@ -62,8 +80,9 @@ export const adminApi = {
 
   applicationsByStatus: async (status: ReviewStatus) =>
     pickApplications(await unwrap<unknown>(http.get(`/admin/applications/${status}`))),
-  /** UNCONFIRMED response shape (paginated list). */
-  applications: (filters: ApplicationFilters) => unwrap<unknown>(http.get("/admin/applications", { params: filters })),
+  /** Filtered list (`data.data` holds the rows). */
+  applications: async (filters: ApplicationFilters) =>
+    pickApplications(await unwrap<unknown>(http.get("/admin/applications", { params: dropEmpty(filters) }))),
   application: async (id: string) => {
     const data = await unwrap<{ application?: Application } | Application>(
       http.get(`/admin/application/${encodeURIComponent(id)}`)
@@ -82,9 +101,17 @@ export const adminApi = {
   /** Emails the report to `email`. */
   downloadReport: (input: ApplicationReportInput) => unwrap<unknown>(http.post("/admin/download/application", input)),
 
-  /** UNCONFIRMED response shape. */
-  auditLogs: (params: Record<string, string | number | undefined>) =>
-    unwrap<AuditLog[] | { logs: AuditLog[] }>(http.get("/admin/audit-logs", { params })),
+  /** Paginated: `{ data, total, page, limit }`. */
+  auditLogs: async (params: AuditLogParams): Promise<Page<AuditLog>> => {
+    const result = await unwrap<Partial<Page<AuditLog>> | AuditLog[]>(http.get("/admin/audit-logs", { params: dropEmpty(params) }));
+    if (Array.isArray(result)) return { data: result, total: result.length, page: 1, limit: result.length };
+    return {
+      data: result.data ?? [],
+      total: result.total ?? 0,
+      page: result.page ?? params.page ?? 1,
+      limit: result.limit ?? params.limit ?? 20,
+    };
+  },
 };
 
 // ---------------------------------------------------------------- hooks
@@ -99,8 +126,13 @@ export const useAdminResendOtp = () => useMutation({ mutationFn: adminApi.resend
 export const useApplicationsByStatus = (status: ReviewStatus) =>
   useQuery({ queryKey: queryKeys.admin.applicationsByStatus(status), queryFn: () => adminApi.applicationsByStatus(status) });
 
-export const useAdminApplications = (filters: ApplicationFilters) =>
-  useQuery({ queryKey: queryKeys.admin.applications(filters), queryFn: () => adminApi.applications(filters) });
+export const useAdminApplications = (filters: ApplicationFilters, enabled = true) =>
+  useQuery({
+    queryKey: queryKeys.admin.applications(filters),
+    queryFn: () => adminApi.applications(filters),
+    enabled,
+    placeholderData: keepPreviousData,
+  });
 
 export const useAdminApplication = (id: string | undefined) =>
   useQuery({
@@ -118,9 +150,18 @@ export const useReviewApplication = () => {
 };
 
 export const useApplicationSummary = (params: { state?: string; lga?: string }) =>
-  useQuery({ queryKey: queryKeys.admin.summary(params), queryFn: () => adminApi.summary(params) });
+  useQuery({
+    queryKey: queryKeys.admin.summary(params),
+    queryFn: () => adminApi.summary(dropEmpty(params)),
+    placeholderData: keepPreviousData,
+  });
 
 export const useDownloadApplicationReport = () => useMutation({ mutationFn: adminApi.downloadReport });
 
-export const useAuditLogs = (params: Record<string, string | number | undefined>) =>
-  useQuery({ queryKey: queryKeys.admin.auditLogs(params), queryFn: () => adminApi.auditLogs(params) });
+export const useAuditLogs = (params: AuditLogParams, enabled = true) =>
+  useQuery({
+    queryKey: queryKeys.admin.auditLogs(params),
+    queryFn: () => adminApi.auditLogs(params),
+    enabled,
+    placeholderData: keepPreviousData,
+  });

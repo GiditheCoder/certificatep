@@ -6,8 +6,8 @@ import type { Certificate, PaymentInitiation, VerifiedCertificate } from "@/type
 const pickCertificate = (data: { certificate?: Certificate } | Certificate): Certificate =>
   ("certificate" in data && data.certificate ? data.certificate : data) as Certificate;
 
-const pickCertificates = (data: { certificates?: Certificate[] } | Certificate[]): Certificate[] =>
-  Array.isArray(data) ? data : (data.certificates ?? []);
+const pickCertificates = (data: { certificates?: Certificate[]; data?: Certificate[] } | Certificate[]): Certificate[] =>
+  Array.isArray(data) ? data : (data.certificates ?? data.data ?? []);
 
 /** Verification endpoints return `{ certificate }` or the certificate itself. */
 const pickVerified = (data: { certificate?: VerifiedCertificate } | VerifiedCertificate): VerifiedCertificate =>

@@ -195,7 +195,12 @@ export interface SignatoryInput {
 export interface AuditLog {
   _id: string;
   action?: string;
-  admin?: Partial<Admin>;
+  admin?: Partial<Admin> | null;
+  targetType?: string;
+  targetId?: string;
+  /** An object, or sometimes a JSON string. */
+  details?: unknown;
+  ip?: string;
+  userAgent?: string;
   createdAt: ISODateString;
-  [key: string]: unknown;
 }
