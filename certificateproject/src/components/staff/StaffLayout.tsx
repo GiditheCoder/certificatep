@@ -33,7 +33,7 @@ const NavLinks = ({ items, onNavigate }: { items: NavItem[]; onNavigate: () => v
               state={item.state}
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
-              className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+              className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition outline-none ${
                 active ? "bg-green-50 text-green-800" : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
               }`}
             >
