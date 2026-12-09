@@ -9,6 +9,7 @@ import {
   ScrollText,
   Settings,
   UserPlus,
+  Users,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -44,6 +45,7 @@ export const navFor = (role: Role, lga: string): { main: NavItem[]; account: Nav
     ? {
         main: [
           { label: "Overview", icon: LayoutDashboard, to: "/adminspec" },
+          { label: "Staff", icon: Users, to: "/adminspec?view=staff" },
           { label: "Register official", icon: UserPlus, to: "/adminspec?view=registerOfficial" },
           { label: "Reports", icon: FileDown, to: "/adminspec?view=downloadReport" },
           { label: "Audit logs", icon: ScrollText, to: "/adminspec?view=auditLogs" },

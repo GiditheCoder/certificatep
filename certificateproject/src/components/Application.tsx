@@ -17,6 +17,7 @@ import StaffLayout from "@/components/staff/StaffLayout";
 import { ALERT_ERROR, BUTTON_PRIMARY, CARD, LABEL, inputClass as fieldClass } from "@/components/staff/styles";
 import DateOfBirthInput from "@/components/ui/DateOfBirthInput";
 import ApplicationSteps from "./application/ApplicationSteps";
+import { DECLARATION } from "./application/applicationForm";
 import { useFaceDetection } from "./application/useFaceDetection";
 import {
   EMPTY_FORM,
@@ -72,6 +73,9 @@ const Application = () => {
   const [prefilling, setPrefilling] = useState(true);
   /** Set when fixing a rejected application: the reviewer's reason, or "" if none was given. */
   const [rejectionReason, setRejectionReason] = useState<string | null>(null);
+  /** A rejected application is resubmitted by saving it, so the declaration is confirmed here. */
+  const resubmitting = rejectionReason !== null;
+  const [declared, setDeclared] = useState(false);
   const savedSnapshot = useRef<string | null>(null);
   const loadedId = useRef<string | null>(null);
   const passportInput = useRef<HTMLInputElement>(null);
@@ -216,6 +220,22 @@ const Application = () => {
       return;
     }
 
+    if (resubmitting && applicationId) {
+      if (!declared) {
+        toast.error("Please tick the declaration to resubmit.");
+        return;
+      }
+      try {
+        // Saving a rejected application sends it back for review (status "pending"), even unchanged.
+        await updateApplication.mutateAsync({ id: applicationId, input: toApplicationInput(values) });
+        toast.success("Application updated and sent back for review.");
+        navigate("/dashboard");
+      } catch (error) {
+        toast.error(getErrorMessage(error, "Could not resubmit your application. Please try again."));
+      }
+      return;
+    }
+
     try {
       let id = applicationId;
       if (!id) {
@@ -263,7 +283,7 @@ const Application = () => {
               <p className="font-semibold">This application was rejected.</p>
               <p className="mt-1">{rejectionReason ? `Reason: ${rejectionReason}` : "No reason was given."}</p>
               <p className="mt-1">
-                Correct your details, then save and resubmit it for review. You won&apos;t be charged again.
+                Correct your details, then resubmit it for review. You won&apos;t be charged again.
               </p>
             </div>
           )}
@@ -475,13 +495,29 @@ const Application = () => {
               </p>
             </div>
 
+            {resubmitting && (
+              <label
+                className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition ${
+                  declared ? "border-green-500 bg-green-50/70 ring-4 ring-green-500/10" : "border-gray-200 hover:bg-gray-50"
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={declared}
+                  onChange={(event) => setDeclared(event.target.checked)}
+                  className="mt-1 h-4 w-4 accent-green-700"
+                />
+                <span className="text-sm text-gray-700">{DECLARATION}</span>
+              </label>
+            )}
+
             <button
               type="submit"
-              disabled={saving || prefilling}
+              disabled={saving || prefilling || (resubmitting && !declared)}
               className={`${BUTTON_PRIMARY} w-full py-3`}
             >
               {saving && <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />}
-              {saving ? "Saving..." : "Save and Continue"}
+              {saving ? "Saving..." : resubmitting ? "Save and resubmit for review" : "Save and Continue"}
             </button>
           </form>
       </div>

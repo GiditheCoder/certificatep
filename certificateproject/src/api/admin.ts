@@ -17,6 +17,9 @@ export interface RegisterAdminInput {
   phone: string;
 }
 
+/** The backend refuses shorter rejection reasons (400). */
+export const MIN_REJECTION_REASON = 10;
+
 /** Approve with no reason, or reject with a required reason. */
 export type ReviewApplicationInput =
   | { id: string; approve: true }
@@ -39,6 +42,27 @@ export interface AuditLogParams {
   startDate?: string;
   endDate?: string;
 }
+
+export interface FirstLoginPasswordInput {
+  email: string;
+  /** The password that was emailed to them. */
+  oldPassword: string;
+  newPassword: string;
+  confirmNewPassword: string;
+}
+
+/** Fields a super admin can change on a staff member; send only the changed ones. */
+export type UpdateStaffInput = Partial<RegisterAdminInput>;
+
+export interface StaffListParams {
+  page?: number;
+  /** At most 100. */
+  limit?: number;
+  lga?: string;
+}
+
+/** Login refuses staff who still have their emailed password (400, no token). */
+export const PASSWORD_CHANGE_REQUIRED = "PASSWORD_CHANGE_REQUIRED";
 
 export interface Page<T> {
   data: T[];
@@ -70,6 +94,10 @@ export const adminApi = {
   },
   register: (input: RegisterAdminInput) => unwrap<{ adminId: string }>(http.post("/admin/signup", input)),
 
+  /** First sign-in: replaces the emailed password. No token needed; sign in normally afterwards. */
+  firstLoginChangePassword: (input: FirstLoginPasswordInput) =>
+    unwrap<{ email: string }>(http.post("/admin/first-login/change-password", input)),
+
   changePassword: (input: ChangePasswordInput) =>
     unwrap<{ email: string }>(http.post("/admin/change-password", input)),
   forgotPassword: (input: { email: string }) => unwrap<unknown>(http.post("/admin/forgot-password", input)),
@@ -92,7 +120,9 @@ export const adminApi = {
     let body: { rejectionReason?: string } = {};
     if (!input.approve) {
       const rejectionReason = input.rejectionReason.trim();
-      if (!rejectionReason) throw new Error("A reason is required to reject an application.");
+      if (rejectionReason.length < MIN_REJECTION_REASON) {
+        throw new Error(`A rejection reason of at least ${MIN_REJECTION_REASON} characters is required.`);
+      }
       body = { rejectionReason };
     }
     return unwrap<unknown>(
@@ -104,6 +134,21 @@ export const adminApi = {
     (await unwrap<{ summary: ApplicationSummary }>(http.get("/admin/summary/application", { params }))).summary,
   /** Emails the report to `email`. */
   downloadReport: (input: ApplicationReportInput) => unwrap<unknown>(http.post("/admin/download/application", input)),
+
+  /** LGA staff, paginated: `{ data, total, page, limit }`. Super admin only. */
+  staff: async (params: StaffListParams): Promise<Page<Admin>> => {
+    const result = await unwrap<Partial<Page<Admin>>>(http.get("/admin/admins", { params: dropEmpty(params) }));
+    return {
+      data: result.data ?? [],
+      total: result.total ?? 0,
+      page: result.page ?? params.page ?? 1,
+      limit: result.limit ?? params.limit ?? 10,
+    };
+  },
+  updateStaff: async ({ id, input }: { id: string; input: UpdateStaffInput }) =>
+    (await unwrap<{ admin: Admin }>(http.patch(`/admin/admins/${encodeURIComponent(id)}`, dropEmpty(input)))).admin,
+  /** They can't sign in afterwards and their current session stops working. */
+  removeStaff: (id: string) => unwrap<unknown>(http.delete(`/admin/admins/${encodeURIComponent(id)}`)),
 
   /** Paginated: `{ data, total, page, limit }`. */
   auditLogs: async (params: AuditLogParams): Promise<Page<AuditLog>> => {
@@ -125,8 +170,25 @@ export const useAdminLogin = () => {
   const queryClient = useQueryClient();
   return useMutation({ mutationFn: adminApi.login, onSuccess: () => queryClient.removeQueries() });
 };
-export const useRegisterAdmin = () => useMutation({ mutationFn: adminApi.register });
+export const useRegisterAdmin = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: adminApi.register,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.admin.staffAll }),
+  });
+};
 export const useAdminChangePassword = () => useMutation({ mutationFn: adminApi.changePassword });
+export const useFirstLoginChangePassword = () => useMutation({ mutationFn: adminApi.firstLoginChangePassword });
+
+export const useStaffList = (params: StaffListParams) =>
+  useQuery({ queryKey: queryKeys.admin.staff(params), queryFn: () => adminApi.staff(params), placeholderData: keepPreviousData });
+
+const useStaffMutation = <TInput>(mutationFn: (input: TInput) => Promise<unknown>) => {
+  const queryClient = useQueryClient();
+  return useMutation({ mutationFn, onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.admin.staffAll }) });
+};
+export const useUpdateStaff = () => useStaffMutation(adminApi.updateStaff);
+export const useRemoveStaff = () => useStaffMutation(adminApi.removeStaff);
 export const useAdminForgotPassword = () => useMutation({ mutationFn: adminApi.forgotPassword });
 export const useAdminResetPassword = () => useMutation({ mutationFn: adminApi.resetPassword });
 export const useAdminResendOtp = () => useMutation({ mutationFn: adminApi.resendOtp });

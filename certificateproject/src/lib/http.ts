@@ -18,6 +18,12 @@ export class ApiError extends Error {
   get isNetworkError(): boolean {
     return this.status === undefined;
   }
+
+  /** Machine-readable `code` from the response body, e.g. "PASSWORD_CHANGE_REQUIRED". */
+  get code(): string | undefined {
+    const code = this.data && typeof this.data === "object" ? (this.data as Record<string, unknown>).code : undefined;
+    return typeof code === "string" ? code : undefined;
+  }
 }
 
 const messageFrom = (data: unknown): string | undefined => {

@@ -1,14 +1,15 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FileText, Loader2, Pencil } from "lucide-react";
-import { isEditableApplication, useApplication, useResubmitApplication } from "@/api/applications";
+import { FileText, Pencil } from "lucide-react";
+import { useApplication } from "@/api/applications";
 import { getErrorMessage } from "@/lib/http";
 import StaffLayout from "@/components/staff/StaffLayout";
 import { ALERT_ERROR, BUTTON_PRIMARY, CARD } from "@/components/staff/styles";
 import { LoadingState } from "@/components/staff/ui";
 import ApplicationSteps from "./application/ApplicationSteps";
 import PaymentMethodModal from "./application/PaymentMethodModal";
+import { DECLARATION } from "./application/applicationForm";
 import type { Application } from "@/types/api";
 
 type Row = readonly [label: string, value: string | null | undefined];
@@ -53,8 +54,6 @@ const buildSections = (app: Application): Array<{ title: string; rows: Row[] }> 
   },
 ];
 
-const DECLARATION =
-  "I declare that the information I have provided in this application is true, complete and correct to the best of my knowledge. I understand that giving false information may lead to the rejection of this application or the revocation of any certificate issued, and may attract legal penalties.";
 
 /**
  * Step 2: shows the application exactly as the backend saved it, asks for the
@@ -68,26 +67,13 @@ const ApplicationReview = () => {
   const [paymentOpen, setPaymentOpen] = useState(false);
 
   const sections = useMemo(() => (application ? buildSections(application) : []), [application]);
-  const resubmit = useResubmitApplication();
-  const editable = application ? isEditableApplication(application) : false;
-  /** A rejected application is already paid for: it goes back for review instead of to payment. */
-  const resubmitting = application?.status === "rejected";
+  /** Only unpaid applications are paid for from here; rejected ones are resubmitted from the form. */
+  const editable = application?.status === "pending_payment";
   const editHref = `/application?id=${encodeURIComponent(id)}`;
 
   const handleContinue = () => {
     if (!declared) {
       toast.error("Please tick the declaration to continue.");
-      return;
-    }
-    if (resubmitting) {
-      resubmit.mutate(id, {
-        onSuccess: () => {
-          toast.success("Application resubmitted for review.");
-          navigate("/dashboard");
-        },
-        onError: (resubmitError) =>
-          toast.error(getErrorMessage(resubmitError, "Could not resubmit your application. Please try again.")),
-      });
       return;
     }
     setPaymentOpen(true);
@@ -122,11 +108,11 @@ const ApplicationReview = () => {
     <StaffLayout
       title="Review your application"
       description={
-        resubmitting
-          ? "Your changes have been saved. Check every detail, then confirm the declaration to resubmit."
-          : editable
+        editable
             ? "Your application has been saved. Check every detail, then confirm the declaration to pay."
-            : "This application has already been paid for."
+            : application?.status === "rejected"
+              ? "This application was rejected. Update it from the form to send it back for review."
+              : "This application has already been paid for."
       }
       back={editable ? { to: editHref, label: "Back to form" } : { to: "/dashboard", label: "Back to dashboard" }}
       width="narrow"
@@ -207,11 +193,10 @@ const ApplicationReview = () => {
               <button
                 type="button"
                 onClick={handleContinue}
-                disabled={!declared || resubmit.isPending}
+                disabled={!declared}
                 className={`${BUTTON_PRIMARY} mt-6 w-full py-3`}
               >
-                {resubmit.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                {resubmitting ? "Resubmit for review" : "Continue to payment"}
+                Continue to payment
               </button>
             </>
           ) : (
@@ -226,7 +211,7 @@ const ApplicationReview = () => {
         </div>
 
       <PaymentMethodModal
-        open={paymentOpen && editable && !resubmitting}
+        open={paymentOpen && editable}
         applicationId={id}
         onClose={() => setPaymentOpen(false)}
       />

@@ -48,13 +48,6 @@ export const applicationsApi = {
       )
     ).application,
 
-  /**
-   * Sends a rejected (already paid) application back for review after the applicant fixed it.
-   * NOTE: requested from the backend; not live yet.
-   */
-  resubmit: (id: string) =>
-    unwrap<unknown>(http.post(`/application/${encodeURIComponent(id)}/resubmit`)),
-
   pay: (id: string, paymentMethod: PaymentMethod) =>
     unwrap<PaymentInitiation>(
       http.post(`/application/${encodeURIComponent(id)}/payment`, {
@@ -146,23 +139,10 @@ export const usePayForApplication = () => {
   });
 };
 
-export const useResubmitApplication = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: applicationsApi.resubmit,
-    onSuccess: (_data, id) =>
-      Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.applications.detail(id),
-        }),
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.applications.mine(),
-        }),
-      ]),
-  });
-};
-
-/** Unpaid applications can be edited before payment; rejected ones can be fixed and resubmitted. */
+/**
+ * Unpaid applications can be edited before payment. A rejected one can be fixed: saving it (PATCH)
+ * sends it straight back for review with status "pending", with no new payment.
+ */
 export const isEditableApplication = (app: Pick<Application, "status">) =>
   app.status === "pending_payment" || app.status === "rejected";
 

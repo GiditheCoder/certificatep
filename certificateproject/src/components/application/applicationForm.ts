@@ -145,3 +145,7 @@ export const validateApplication = (values: ApplicationFormValues, saved: SavedF
   if (!values.passport && !saved.passport) errors.passport = "Passport photograph is required.";
   return errors;
 };
+
+/** The applicant confirms this before paying or resubmitting. */
+export const DECLARATION =
+  "I declare that the information I have provided in this application is true, complete and correct to the best of my knowledge. I understand that giving false information may lead to the rejection of this application or the revocation of any certificate issued, and may attract legal penalties.";

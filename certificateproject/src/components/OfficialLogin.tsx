@@ -2,13 +2,14 @@ import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, type Location } from "react-router-dom";
 import { z } from "zod";
 import StateLogo from "../images/owode.jpeg";
-import { useAdminLogin } from "@/api/admin";
+import { PASSWORD_CHANGE_REQUIRED, useAdminLogin, useFirstLoginChangePassword } from "@/api/admin";
 import { useUser } from "@/context/userContext";
 import { useFormFields } from "@/hooks/useFormFields";
-import { getErrorMessage } from "@/lib/http";
+import { getErrorMessage, toApiError } from "@/lib/http";
 import { homePathFor, isStaffRole } from "@/lib/session";
 import * as rules from "@/lib/validation";
 import PasswordInput from "@/components/ui/PasswordInput";
+import PasswordRules from "@/components/ui/PasswordRules";
 
 const schema = z.object({
   email: rules.email,
@@ -20,6 +21,110 @@ const fieldClass = (hasError: boolean) =>
     hasError ? "border-2 border-red-500 focus:ring-red-500" : "border border-gray-300 focus:ring-green-600"
   }`;
 
+/**
+ * First sign-in: the backend refuses the emailed password until it is replaced. The new password
+ * is set here, then the staff member is signed in with it straight away.
+ */
+const FirstLoginPassword = ({
+  email,
+  oldPassword,
+  onDone,
+  onCancel,
+}: {
+  email: string;
+  oldPassword: string;
+  onDone: (newPassword: string) => Promise<void>;
+  onCancel: () => void;
+}) => {
+  const changePassword = useFirstLoginChangePassword();
+  const { values, errors, handleChange, validate } = useFormFields({ newPassword: "", confirmNewPassword: "" });
+  const [message, setMessage] = useState("");
+  const [signingIn, setSigningIn] = useState(false);
+  const busy = changePassword.isPending || signingIn;
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    setMessage("");
+    const valid = validate({
+      newPassword: !values.newPassword
+        ? "Enter a new password."
+        : !rules.isStrongPassword(values.newPassword)
+          ? "Use 8+ characters with a letter, a number and a special character, and no spaces."
+          : values.newPassword === oldPassword
+            ? "Choose a password different from the one we emailed you."
+            : "",
+      confirmNewPassword: values.confirmNewPassword !== values.newPassword ? "Passwords do not match." : "",
+    });
+    if (!valid) return;
+    try {
+      await changePassword.mutateAsync({ email, oldPassword, ...values });
+    } catch (error) {
+      setMessage(getErrorMessage(error, "Could not set your new password. Please try again."));
+      return;
+    }
+    setSigningIn(true);
+    try {
+      await onDone(values.newPassword);
+    } catch (error) {
+      setMessage(getErrorMessage(error, "Your password was changed. Please sign in with it."));
+      setSigningIn(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+      <div className="rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900">
+        <p className="font-semibold">Set a new password</p>
+        <p className="mt-1">
+          For your security, replace the password we emailed to <span className="font-medium">{email}</span> before you
+          sign in.
+        </p>
+      </div>
+      {(["newPassword", "confirmNewPassword"] as const).map((name) => (
+        <div key={name}>
+          <label htmlFor={name} className="block text-sm font-medium text-gray-700">
+            {name === "newPassword" ? "New password" : "Confirm new password"}
+          </label>
+          <PasswordInput
+            id={name}
+            name={name}
+            autoComplete="new-password"
+            value={values[name]}
+            onChange={handleChange}
+            disabled={busy}
+            aria-invalid={Boolean(errors[name]) || undefined}
+            wrapperClassName="relative mb-1"
+            className={`${fieldClass(Boolean(errors[name]))} pr-10`}
+            toggleClassName="absolute top-1/2 -translate-y-1/2 right-3 text-gray-500 hover:text-green-600"
+          />
+          {errors[name] && <p className="text-xs font-medium text-red-600 mt-1">{errors[name]}</p>}
+          {name === "newPassword" && <PasswordRules value={values.newPassword} />}
+        </div>
+      ))}
+      {message && (
+        <p className="text-sm text-center font-medium text-red-600" role="alert">
+          {message}
+        </p>
+      )}
+      <button
+        type="submit"
+        disabled={busy}
+        className="w-full bg-[#11860F] text-white py-2 rounded-md font-semibold transition hover:bg-[#0c670b] disabled:opacity-60 disabled:cursor-not-allowed"
+      >
+        {changePassword.isPending ? "Saving..." : signingIn ? "Signing in..." : "Set password and sign in"}
+      </button>
+      <button
+        type="button"
+        onClick={onCancel}
+        disabled={busy}
+        className="block w-full text-center text-xs sm:text-sm font-medium text-gray-600 hover:text-green-700"
+      >
+        ← Back to sign in
+      </button>
+    </form>
+  );
+};
+
 /** Sign-in for LGA officials (admin) and super admins; each goes to their own home screen. */
 const OfficialLogin = () => {
   const navigate = useNavigate();
@@ -28,7 +133,19 @@ const OfficialLogin = () => {
   const login = useAdminLogin();
   const { values, errors, setErrors, handleChange, validate } = useFormFields({ email: "", password: "" });
   const [message, setMessage] = useState("");
+  /** Set when the backend says the emailed password must be replaced first. */
+  const [firstLogin, setFirstLogin] = useState<{ email: string; oldPassword: string } | null>(null);
   const from = (location.state as { from?: Location } | null)?.from?.pathname;
+
+  const signIn = async (email: string, password: string) => {
+    const { admin } = await login.mutateAsync({ email, password });
+    if (!isStaffRole(admin.role)) {
+      setMessage("This account is not a staff account. Contact support.");
+      return;
+    }
+    updateUser(admin);
+    navigate(from ?? homePathFor(admin.role), { replace: true });
+  };
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -36,14 +153,12 @@ const OfficialLogin = () => {
     if (!validate(rules.fieldErrors(schema, values))) return;
 
     try {
-      const { admin } = await login.mutateAsync({ email: values.email.trim(), password: values.password });
-      if (!isStaffRole(admin.role)) {
-        setMessage("This account is not a staff account. Contact support.");
+      await signIn(values.email.trim(), values.password);
+    } catch (error) {
+      if (toApiError(error).code === PASSWORD_CHANGE_REQUIRED) {
+        setFirstLogin({ email: values.email.trim(), oldPassword: values.password });
         return;
       }
-      updateUser(admin);
-      navigate(from ?? homePathFor(admin.role), { replace: true });
-    } catch (error) {
       const text = getErrorMessage(error, "Login failed. Please try again.");
       const lower = text.toLowerCase();
       if (lower.includes("credential")) {
@@ -71,6 +186,14 @@ const OfficialLogin = () => {
             <p className="text-xs text-gray-500 font-medium">Sign in to your L.G.A account</p>
           </div>
 
+          {firstLogin ? (
+            <FirstLoginPassword
+              email={firstLogin.email}
+              oldPassword={firstLogin.oldPassword}
+              onDone={(newPassword) => signIn(firstLogin.email, newPassword)}
+              onCancel={() => setFirstLogin(null)}
+            />
+          ) : (
           <form onSubmit={handleSubmit} className="space-y-5" noValidate>
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-gray-700">
@@ -136,6 +259,7 @@ const OfficialLogin = () => {
               </Link>
             </div>
           </form>
+          )}
         </div>
       </main>
     </div>

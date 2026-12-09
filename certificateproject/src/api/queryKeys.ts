@@ -17,6 +17,8 @@ export const queryKeys = {
     application: (id: string) => [...queryKeys.admin.all, "application", id] as const,
     summary: (params: { state?: string; lga?: string }) => [...queryKeys.admin.all, "summary", params] as const,
     auditLogs: (params: object) => [...queryKeys.admin.all, "audit-logs", params] as const,
+    staffAll: ["admin", "staff"] as const,
+    staff: (params: object) => [...queryKeys.admin.staffAll, params] as const,
   },
   certificates: {
     all: ["certificates"] as const,

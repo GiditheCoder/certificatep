@@ -2,7 +2,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { CheckCircle2, ExternalLink, FileText, Loader2, PenLine, ShieldCheck, XCircle } from "lucide-react";
-import { useAdminApplication, useReviewApplication } from "@/api/admin";
+import { MIN_REJECTION_REASON, useAdminApplication, useReviewApplication } from "@/api/admin";
 import { useSignatory } from "@/api/signatory";
 import { API_BASE_URL } from "@/config/env";
 import { useUser } from "@/context/userContext";
@@ -26,7 +26,7 @@ import {
 } from "@/components/staff/styles";
 import { Avatar, LoadingState } from "@/components/staff/ui";
 
-const MIN_REASON = 10;
+const MIN_REASON = MIN_REJECTION_REASON;
 
 const fileUrl = (path: string | undefined) => {
   if (!path) return null;

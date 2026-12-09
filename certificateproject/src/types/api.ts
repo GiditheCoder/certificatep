@@ -44,6 +44,8 @@ export interface Admin extends MongoDocument {
   lga: string;
   position: string;
   staffID: string;
+  /** True until they sign in and replace the emailed password. */
+  mustResetPassword?: boolean;
 }
 
 // ---------------------------------------------------------------- applications
@@ -185,8 +187,9 @@ export interface Signatory {
 
 export interface SignatoryInput {
   lga: string;
-  chairmanName: string;
-  secretaryName: string;
+  /** Optional. On update, a name left out is cleared. */
+  chairmanName?: string;
+  secretaryName?: string;
   chairmanSignature?: File | null;
   secretarySignature?: File | null;
 }

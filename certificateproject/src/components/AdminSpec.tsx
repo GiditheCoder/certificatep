@@ -2,6 +2,7 @@ import { useSearchParams } from "react-router-dom";
 import { useUser } from "@/context/userContext";
 import StaffLayout from "@/components/staff/StaffLayout";
 import OfficialSignUp from "./OfficialSignUp";
+import StaffList from "./admin/StaffList";
 import DownloadReport from "./DownloadReport";
 import AdminScreen from "./AdminScreen";
 import AuditLogs from "./AuditLogs";
@@ -14,6 +15,7 @@ const greeting = () => {
 };
 
 const VIEWS = {
+  staff: { title: "Staff", description: "Every LGA official. Edit their details or remove their access." },
   registerOfficial: {
     title: "Register official",
     description: "Create an account for an LGA official. Their sign-in details are emailed to them.",
@@ -49,6 +51,7 @@ const AdminSpec = () => {
 
   return (
     <StaffLayout title={VIEWS[view].title} description={VIEWS[view].description}>
+      {view === "staff" && <StaffList />}
       {view === "registerOfficial" && <OfficialSignUp />}
       {view === "downloadReport" && <DownloadReport />}
       {view === "auditLogs" && <AuditLogs />}

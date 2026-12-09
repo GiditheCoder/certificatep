@@ -1,13 +1,11 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useLocation } from "react-router-dom";
 import { toast } from "react-toastify";
-import { z } from "zod";
 import { ImagePlus, Loader2, PenLine, Trash2, UserRound, X } from "lucide-react";
 import { useDeleteSignatory, useRegisterSignatory, useSignatory, useUpdateSignatory } from "@/api/signatory";
 import { useUser } from "@/context/userContext";
 import { useObjectUrl } from "@/hooks/useObjectUrl";
 import { getErrorMessage } from "@/lib/http";
-import * as rules from "@/lib/validation";
 import StaffLayout from "@/components/staff/StaffLayout";
 import {
   ALERT_ERROR,
@@ -21,21 +19,15 @@ import {
   LABEL,
   MODAL_BACKDROP,
   MODAL_PANEL,
-  inputClass,
 } from "@/components/staff/styles";
 import { LoadingState } from "@/components/staff/ui";
 
 type SignatureField = "chairmanSignature" | "secretarySignature";
 const MAX_SIGNATURE_BYTES = 2 * 1024 * 1024;
 
-const nameSchema = z.object({
-  chairmanName: rules.fullName("Chairman's name"),
-  secretaryName: rules.fullName("Secretary's name"),
-});
-
-const SIGNERS: ReadonlyArray<{ name: "chairmanName" | "secretaryName"; file: SignatureField; title: string }> = [
-  { name: "chairmanName", file: "chairmanSignature", title: "Chairman" },
-  { name: "secretaryName", file: "secretarySignature", title: "Secretary" },
+const SIGNERS: ReadonlyArray<{ file: SignatureField; title: string }> = [
+  { file: "chairmanSignature", title: "Chairman" },
+  { file: "secretarySignature", title: "Secretary" },
 ];
 
 interface SignatureInputProps {
@@ -108,8 +100,9 @@ const SignatureInput = ({ id, label, file, savedUrl, error, onChange }: Signatur
 };
 
 /**
- * Chairman and secretary names and signatures for an LGA, printed on its
- * certificates. Creates the record if there is none, otherwise edits it.
+ * Chairman and secretary signatures for an LGA, printed on its certificates. Creates the record
+ * if there is none, otherwise replaces the signatures chosen. Names are optional on the backend
+ * and no longer collected here.
  */
 const Signatures = () => {
   const { user } = useUser();
@@ -125,14 +118,9 @@ const Signatures = () => {
   const remove = useDeleteSignatory();
   const busy = register.isPending || update.isPending || remove.isPending;
 
-  const [names, setNames] = useState({ chairmanName: "", secretaryName: "" });
   const [files, setFiles] = useState<Record<SignatureField, File | null>>({ chairmanSignature: null, secretarySignature: null });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-
-  useEffect(() => {
-    setNames({ chairmanName: existing?.chairmanName ?? "", secretaryName: existing?.secretaryName ?? "" });
-  }, [existing?.chairmanName, existing?.secretaryName]);
 
   const setFile = (field: SignatureField, file: File | null) => {
     setErrors((previous) => ({ ...previous, [field]: "" }));
@@ -149,7 +137,7 @@ const Signatures = () => {
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    const next = rules.fieldErrors(nameSchema, names) as Record<string, string>;
+    const next: Record<string, string> = {};
     // A new record needs both signatures: certificates print them.
     for (const { file, title } of SIGNERS) {
       if (!existing && !files[file]) next[file] = `Upload the ${title.toLowerCase()}'s signature.`;
@@ -159,8 +147,6 @@ const Signatures = () => {
 
     const input = {
       lga,
-      chairmanName: names.chairmanName.trim(),
-      secretaryName: names.secretaryName.trim(),
       chairmanSignature: files.chairmanSignature,
       secretarySignature: files.secretarySignature,
     };
@@ -188,7 +174,7 @@ const Signatures = () => {
   return (
     <StaffLayout
       title="Signatures"
-      description={`The names and signatures printed on every certificate issued${lga ? ` for ${lga}` : ""}.`}
+      description={`The signatures printed on every certificate issued${lga ? ` for ${lga}` : ""}.`}
     >
       {!lga ? (
         <p role="alert" className={ALERT_ERROR}>
@@ -212,8 +198,8 @@ const Signatures = () => {
           )}
 
           <div className="grid gap-6 md:grid-cols-2">
-            {SIGNERS.map(({ name, file, title }) => (
-              <section key={name} className={`${CARD} p-5 sm:p-6`}>
+            {SIGNERS.map(({ file, title }) => (
+              <section key={file} className={`${CARD} p-5 sm:p-6`}>
                 <div className="mb-5 flex items-center gap-3">
                   <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-50 text-green-600 ring-1 ring-inset ring-green-600/10">
                     <UserRound className="h-5 w-5" aria-hidden="true" />
@@ -224,23 +210,6 @@ const Signatures = () => {
                   </div>
                 </div>
                 <div className="space-y-5">
-                  <div>
-                    <label htmlFor={name} className={LABEL}>
-                      Full name
-                    </label>
-                    <input
-                      id={name}
-                      value={names[name]}
-                      onChange={(event) => {
-                        setNames((previous) => ({ ...previous, [name]: event.target.value }));
-                        setErrors((previous) => ({ ...previous, [name]: "" }));
-                      }}
-                      placeholder={`${title}'s full name`}
-                      aria-invalid={Boolean(errors[name]) || undefined}
-                      className={inputClass(Boolean(errors[name]))}
-                    />
-                    {errors[name] && <p className={FIELD_ERROR}>{errors[name]}</p>}
-                  </div>
                   <SignatureInput
                     id={file}
                     label="Signature"
@@ -263,7 +232,12 @@ const Signatures = () => {
             ) : (
               <span />
             )}
-            <button type="submit" disabled={busy} className={BUTTON_PRIMARY}>
+            <button
+              type="submit"
+              disabled={busy || Boolean(existing && !files.chairmanSignature && !files.secretarySignature)}
+              title={existing && !files.chairmanSignature && !files.secretarySignature ? "Choose a new signature to save" : undefined}
+              className={BUTTON_PRIMARY}
+            >
               {(register.isPending || update.isPending) && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
               {existing ? "Save changes" : "Create signatory"}
             </button>
