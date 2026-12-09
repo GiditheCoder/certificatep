@@ -81,7 +81,7 @@ const SignUp = () => {
 
   return (
     <div
-      className="min-h-screen flex items-center justify-center bg-cover bg-center bg-fixed px-4"
+      className="min-h-screen flex items-center justify-center bg-cover bg-center bg-no-repeat bg-fixed px-4"
       style={{ backgroundImage: `url(${Bg})` }}
     >
       <div className="bg-white w-full max-w-md md:max-w-2xl rounded-lg shadow-md p-8">

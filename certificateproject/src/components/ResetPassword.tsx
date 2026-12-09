@@ -112,7 +112,7 @@ const ResetPassword = ({ audience = "applicant" }: { audience?: Audience }) => {
 
   return (
     <div
-      className="min-h-screen flex items-center justify-center bg-cover bg-center bg-fixed px-4 sm:px-6"
+      className="min-h-screen flex items-center justify-center bg-cover bg-center bg-no-repeat bg-fixed px-4 sm:px-6"
       style={{ backgroundImage: `url(${Bg})` }}
     >
       <div className="w-full max-w-sm space-y-6">

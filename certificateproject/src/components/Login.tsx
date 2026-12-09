@@ -61,7 +61,7 @@ const Login = () => {
 
   return (
     <div
-      className="min-h-screen flex items-center justify-center bg-cover bg-center bg-fixed px-4 sm:px-6"
+      className="min-h-screen flex items-center justify-center bg-cover bg-center bg-no-repeat bg-fixed px-4 sm:px-6"
       style={{ backgroundImage: `url(${Bg})` }}
     >
       <div className="bg-white w-full max-w-sm sm:max-w-md rounded-lg shadow-md p-6 sm:p-8">

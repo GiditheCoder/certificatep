@@ -234,7 +234,7 @@ const Application = () => {
   const describedBy = (name: keyof ApplicationFormValues) => (errors[name] ? `${name}-error` : undefined);
 
   return (
-    <div className="min-h-screen bg-cover bg-center bg-fixed" style={{ backgroundImage: `url(${Bg})` }}>
+    <div className="min-h-screen bg-cover bg-center bg-no-repeat bg-fixed" style={{ backgroundImage: `url(${Bg})` }}>
       <ApplicantHeader />
 
       {face.status === "loading" && (

@@ -38,7 +38,7 @@ const ForgotPassword = ({ audience = "applicant" }: { audience?: Audience }) => 
 
   return (
     <div
-      className="min-h-screen flex items-center justify-center bg-cover bg-center bg-fixed"
+      className="min-h-screen flex items-center justify-center bg-cover bg-center bg-no-repeat bg-fixed"
       style={{ backgroundImage: `url(${Bg})` }}
     >
       <div className="rounded-xl px-8 py-10 w-full max-w-md text-center bg-white/80 backdrop-blur">
