@@ -453,7 +453,7 @@ const Application = () => {
             <div>
               <label htmlFor="passport" className={LABEL}>
                 Passport Photograph <span className="text-red-500">*</span>{" "}
-                {face.status === "ready" && <span className="text-green-600 text-xs">(Face Detection Enabled)</span>}
+                {face.status === "ready" && <span className="text-green-600 text-xs">(Headshot check on)</span>}
               </label>
               <input
                 id="passport"
@@ -492,7 +492,7 @@ const Application = () => {
               )}
 
               <p className="text-xs text-gray-500 font-medium mt-1">
-                Maximum file size: 3MB. Photo must contain exactly one face.
+                Maximum file size: 3MB. A passport-style headshot: just your head and shoulders, facing the camera.
               </p>
             </div>
 
