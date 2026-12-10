@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { http, unwrap } from "@/lib/http";
 import { queryKeys } from "./queryKeys";
-import type { Certificate, PaymentInitiation, VerifiedCertificate } from "@/types/api";
+import type { Certificate, PaymentMethod, VerificationPayment, VerifiedCertificate } from "@/types/api";
 
 const pickCertificate = (data: { certificate?: Certificate } | Certificate): Certificate =>
   ("certificate" in data && data.certificate ? data.certificate : data) as Certificate;
@@ -27,19 +27,16 @@ export const certificatesApi = {
     pickCertificate(await unwrap(http.get(`/certificate/${encodeURIComponent(applicationId)}`))),
 
   /**
-   * Starts payment for a verification code sent to `email`.
-   * `transfer: true` uses the partner (bank transfer) endpoint. UNCONFIRMED response shape.
+   * Starts payment for a verification code sent to `email`, the same way as the application payment:
+   * ONLINE returns txRef and paymentLink, TRANSFER returns certificateId and paymentData; both return amount.
    */
-  requestVerificationCode: ({ certificateId, email, transfer = false }: {
+  requestVerificationCode: ({ certificateId, email, paymentMethod }: {
     certificateId: string;
     email: string;
-    transfer?: boolean;
+    paymentMethod: PaymentMethod;
   }) =>
-    unwrap<Partial<PaymentInitiation> & Record<string, unknown>>(
-      http.post(
-        `/certificate/${transfer ? "partner/" : ""}request-verification/${encodeURIComponent(certificateId)}`,
-        { email }
-      )
+    unwrap<VerificationPayment>(
+      http.post(`/certificate/request-verification/${encodeURIComponent(certificateId)}`, { email, paymentMethod })
     ),
 
   /** Public: checks a one-time verification code. */

@@ -70,7 +70,7 @@ const PaymentMethodModal = ({ applicationId, open, onClose }: PaymentMethodModal
               accountNumber: account.accountNumber,
               accountName: account.accountName,
               expiryDateTime: account.expiryDateTime || account.expiryTime,
-              amount: account.amount,
+              amount: result.amount ?? account.amount,
             },
           },
         });
