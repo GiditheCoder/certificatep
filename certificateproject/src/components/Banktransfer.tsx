@@ -309,11 +309,6 @@ const Banktransfer = () => {
               This usually takes a minute or two. Keep this page open; it
               updates by itself.
             </p>
-            {confirmation.checkFailed && (
-              <p className="mt-2 text-xs text-amber-700">
-                We couldn&apos;t reach the server just now. Trying again…
-              </p>
-            )}
           </div>
         )}
 
