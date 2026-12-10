@@ -27,7 +27,11 @@ export interface TransferDetails {
   expiryDateTime?: string;
   /** Naira to transfer, when the backend returns it. */
   amount?: number | string;
+  bankName?: string;
 }
+
+/** The partner bank behind the temporary accounts, used when the backend doesn't name it. */
+const DEFAULT_BANK_NAME = "Parallex Bank";
 
 /** Used when the backend doesn't return the amount: the standard fees. */
 const DEFAULT_TRANSFER_AMOUNT = { verification: 2000, certificate: 7000 } as const;
@@ -202,6 +206,12 @@ const Banktransfer = () => {
             </dd>
           </div>
           <div>
+            <dt className="mb-1 text-gray-600">Bank</dt>
+            <dd className="break-words font-semibold">
+              {transferDetails.bankName?.trim() || DEFAULT_BANK_NAME}
+            </dd>
+          </div>
+          <div>
             <dt className="mb-1 text-gray-600">Account name</dt>
             <dd className="break-words font-semibold">
               {transferDetails.accountName}
@@ -309,11 +319,6 @@ const Banktransfer = () => {
               This usually takes a minute or two. Keep this page open; it
               updates by itself.
             </p>
-            {confirmation.checkFailed && (
-              <p className="mt-2 text-xs text-amber-700">
-                We couldn&apos;t reach the server just now. Trying again…
-              </p>
-            )}
           </div>
         )}
 

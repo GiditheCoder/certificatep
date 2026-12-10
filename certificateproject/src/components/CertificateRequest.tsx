@@ -43,11 +43,15 @@ const CertificateRequest = () => {
     }
 
     try {
-      const data = await requestCode.mutateAsync({ certificateId, email: checkedEmail.data, transfer: method === "transfer" });
+      const data = await requestCode.mutateAsync({
+        certificateId,
+        email: checkedEmail.data,
+        paymentMethod: method === "transfer" ? "TRANSFER" : "ONLINE",
+      });
 
       if (method === "transfer") {
-        const raw = data.paymentData as (TransferAccount & { data?: TransferAccount }) | undefined;
-        const account = raw?.data ?? raw;
+        const raw = data.paymentData;
+        const account: TransferAccount | undefined = raw && "data" in raw && raw.data ? raw.data : (raw as TransferAccount | undefined);
         if (!account?.accountName || !account.accountNumber) {
           toast.error("The bank transfer account could not be created.");
           return;
@@ -57,20 +61,22 @@ const CertificateRequest = () => {
             flow: "certificate-verification",
             transferDetails: {
               sourceId: certificateId,
-              applicationId: (data.applicationId as string | undefined) ?? (data.certificateId as string | undefined) ?? certificateId,
+              applicationId: data.certificateId ?? certificateId,
               accountName: account.accountName,
+              bankName: account.bankName,
               accountNumber: account.accountNumber,
               expiryDateTime: account.expiryDateTime || account.expiryTime,
-              amount: account.amount,
+              amount: data.amount ?? account.amount,
             },
           },
         });
         return;
       }
 
-      if (typeof data.paymentLink === "string" && data.paymentLink) {
+      if (data.paymentLink) {
+        const link = data.paymentLink;
         toast.info("Redirecting to payment page...");
-        setTimeout(() => window.location.assign(data.paymentLink as string), 1500);
+        setTimeout(() => window.location.assign(link), 1500);
         return;
       }
       toast.success("Verification code has been sent to your email!");

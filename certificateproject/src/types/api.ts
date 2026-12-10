@@ -108,11 +108,25 @@ export interface TransferAccount {
   expiryTime?: string;
   /** Naira to transfer. Not always returned yet; the transfer page falls back to the standard fee. */
   amount?: number | string;
+  /** Not always returned yet; the transfer page falls back to Parallex Bank. */
+  bankName?: string;
 }
 
+/** `amount` (naira) is returned by the verification-code payment; the application payment may omit it. */
 export type PaymentInitiation =
-  | { paymentMethod: "ONLINE"; txRef: string; paymentLink: string }
-  | { paymentMethod: "TRANSFER"; applicationId: string; paymentData: TransferAccount };
+  | { paymentMethod: "ONLINE"; txRef: string; paymentLink: string; amount?: number | string }
+  | { paymentMethod: "TRANSFER"; applicationId: string; paymentData: TransferAccount; amount?: number | string };
+
+/** POST /certificate/request-verification/:id: ONLINE goes through Flutterwave, TRANSFER through the partner. */
+export interface VerificationPayment {
+  amount?: number | string;
+  /** ONLINE */
+  txRef?: string;
+  paymentLink?: string;
+  /** TRANSFER */
+  certificateId?: string;
+  paymentData?: TransferAccount | { data?: TransferAccount };
+}
 
 export interface ApplicationSummary {
   totalApplications: number;
