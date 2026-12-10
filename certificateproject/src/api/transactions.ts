@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/api/queryKeys";
-import { http, unwrap } from "@/lib/http";
+import { http, toApiError, unwrap } from "@/lib/http";
 
 export type TransactionSource = "application" | "certificate";
 export type TransferStatus = "pending" | "completed" | "failed" | "expired";
@@ -42,12 +42,18 @@ export const transactionsApi = {
     sourceId: string;
     source: TransactionSource;
   }): Promise<TransferCheck> => {
-    const data = await unwrap<TransactionData | null>(
-      http.get(`/transaction/${encodeURIComponent(sourceId)}`, {
-        params: { source },
-      }),
-    );
-    return { status: toStatus(data?.status ?? data?.transaction?.status) };
+    try {
+      const data = await unwrap<TransactionData | null>(
+        http.get(`/transaction/${encodeURIComponent(sourceId)}`, {
+          params: { source },
+        }),
+      );
+      return { status: toStatus(data?.status ?? data?.transaction?.status) };
+    } catch (error) {
+      // 404 "Transaction not found": the transfer hasn't reached the backend yet. Keep polling quietly.
+      if (toApiError(error).status === 404) return { status: "pending" };
+      throw error;
+    }
   },
 };
 
