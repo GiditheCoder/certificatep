@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/api/queryKeys";
-import { http, toApiError, unwrap } from "@/lib/http";
+import { http, unwrap } from "@/lib/http";
 
 export type TransactionSource = "application" | "certificate";
 export type TransferStatus = "pending" | "completed" | "failed" | "expired";
@@ -33,8 +33,7 @@ export const transactionsApi = {
   /**
    * GET /transaction/:sourceId?source=application|certificate. The source id is the application or
    * certificate id. Works for bank transfer and online payment; an unconfirmed payment is a 200
-   * with status "pending". Until the transfer reaches the backend there is no transaction at all
-   * (404 "Transaction not found"), which also just means "not confirmed yet".
+   * with status "pending".
    */
   check: async ({
     sourceId,
@@ -43,17 +42,12 @@ export const transactionsApi = {
     sourceId: string;
     source: TransactionSource;
   }): Promise<TransferCheck> => {
-    try {
-      const data = await unwrap<TransactionData | null>(
-        http.get(`/transaction/${encodeURIComponent(sourceId)}`, {
-          params: { source },
-        }),
-      );
-      return { status: toStatus(data?.status ?? data?.transaction?.status) };
-    } catch (error) {
-      if (toApiError(error).status === 404) return { status: "pending" };
-      throw error;
-    }
+    const data = await unwrap<TransactionData | null>(
+      http.get(`/transaction/${encodeURIComponent(sourceId)}`, {
+        params: { source },
+      }),
+    );
+    return { status: toStatus(data?.status ?? data?.transaction?.status) };
   },
 };
 
