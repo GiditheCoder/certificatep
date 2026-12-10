@@ -306,8 +306,8 @@ const Banktransfer = () => {
               Confirming your payment…
             </p>
             <p className="mt-1 text-sm text-green-800">
-              This usually takes a minute or two. Keep this page open; it
-              updates by itself.
+              We&apos;re still trying to confirm your transaction. This usually
+              takes a minute or two. Keep this page open; it updates by itself.
             </p>
             {confirmation.checkFailed && (
               <p className="mt-2 text-xs text-amber-700">
