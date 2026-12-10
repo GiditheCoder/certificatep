@@ -108,6 +108,8 @@ export interface TransferAccount {
   expiryTime?: string;
   /** Naira to transfer. Not always returned yet; the transfer page falls back to the standard fee. */
   amount?: number | string;
+  /** Not always returned yet; the transfer page falls back to Parallex Bank. */
+  bankName?: string;
 }
 
 /** `amount` (naira) is returned by the verification-code payment; the application payment may omit it. */

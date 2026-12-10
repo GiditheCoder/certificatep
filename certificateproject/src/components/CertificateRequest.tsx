@@ -63,6 +63,7 @@ const CertificateRequest = () => {
               sourceId: certificateId,
               applicationId: data.certificateId ?? certificateId,
               accountName: account.accountName,
+              bankName: account.bankName,
               accountNumber: account.accountNumber,
               expiryDateTime: account.expiryDateTime || account.expiryTime,
               amount: data.amount ?? account.amount,
