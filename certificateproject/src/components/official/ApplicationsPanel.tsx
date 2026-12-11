@@ -198,7 +198,7 @@ const ApplicationsPanel = () => {
                     </span>
                     <span className="mt-0.5 block truncate text-xs text-gray-500">
                       Applied {formatDate(app.createdAt)}
-                      {app.nativeTown ? ` · ${app.nativeTown}` : ""}
+                      {(app.placeOfOrigin ?? app.nativeTown) ? ` · ${app.placeOfOrigin ?? app.nativeTown}` : ""}
                     </span>
                     {app.reviewStatus === "rejected" && (
                       <span className="mt-1 line-clamp-2 block text-xs text-red-600" title={app.rejectionReason}>

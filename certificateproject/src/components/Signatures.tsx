@@ -1,10 +1,9 @@
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useLocation } from "react-router-dom";
 import { toast } from "react-toastify";
-import { ImagePlus, Loader2, PenLine, Trash2, UserRound, X } from "lucide-react";
+import { Loader2, PenLine, Trash2, UserRound } from "lucide-react";
 import { useDeleteSignatory, useRegisterSignatory, useSignatory, useUpdateSignatory } from "@/api/signatory";
 import { useUser } from "@/context/userContext";
-import { useObjectUrl } from "@/hooks/useObjectUrl";
 import { getErrorMessage } from "@/lib/http";
 import StaffLayout from "@/components/staff/StaffLayout";
 import {
@@ -15,12 +14,11 @@ import {
   BUTTON_PRIMARY,
   BUTTON_SECONDARY,
   CARD,
-  FIELD_ERROR,
-  LABEL,
   MODAL_BACKDROP,
   MODAL_PANEL,
 } from "@/components/staff/styles";
 import { LoadingState } from "@/components/staff/ui";
+import SignatureField from "@/components/signatures/SignatureField";
 
 type SignatureField = "chairmanSignature" | "secretarySignature";
 const MAX_SIGNATURE_BYTES = 2 * 1024 * 1024;
@@ -29,75 +27,6 @@ const SIGNERS: ReadonlyArray<{ file: SignatureField; title: string }> = [
   { file: "chairmanSignature", title: "Chairman" },
   { file: "secretarySignature", title: "Secretary" },
 ];
-
-interface SignatureInputProps {
-  id: string;
-  label: string;
-  file: File | null;
-  savedUrl: string | undefined;
-  error?: string;
-  onChange: (file: File | null) => void;
-}
-
-/** Picks a signature image, showing the new file or the one already saved. */
-const SignatureInput = ({ id, label, file, savedUrl, error, onChange }: SignatureInputProps) => {
-  const input = useRef<HTMLInputElement>(null);
-  const preview = useObjectUrl(file) ?? savedUrl;
-
-  const clear = () => {
-    onChange(null);
-    if (input.current) input.current.value = "";
-  };
-
-  return (
-    <div>
-      <span className={LABEL}>{label}</span>
-      <div
-        className={`relative flex h-36 items-center justify-center rounded-xl border-2 border-dashed transition ${
-          error ? "border-red-300 bg-red-50/40" : "border-gray-200 bg-gray-50/60 hover:border-green-400 hover:bg-green-50/40"
-        }`}
-      >
-        {preview ? (
-          <img src={preview} alt={`${label} preview`} className="max-h-28 max-w-[85%] object-contain" />
-        ) : (
-          <span className="flex flex-col items-center gap-1.5 text-center text-sm text-gray-500">
-            <ImagePlus className="h-6 w-6 text-gray-400" aria-hidden="true" />
-            <span className="font-medium text-gray-700">Click to upload</span>
-            <span className="text-xs">PNG or JPG, up to 2 MB</span>
-          </span>
-        )}
-        <label htmlFor={id} className="absolute inset-0 cursor-pointer rounded-xl">
-          <span className="sr-only">Choose {label.toLowerCase()}</span>
-        </label>
-        <input
-          id={id}
-          ref={input}
-          type="file"
-          accept="image/*"
-          onChange={(event: ChangeEvent<HTMLInputElement>) => onChange(event.target.files?.[0] ?? null)}
-          aria-invalid={Boolean(error) || undefined}
-          className="sr-only"
-        />
-        {file && (
-          <button
-            type="button"
-            onClick={clear}
-            aria-label={`Remove new ${label.toLowerCase()}`}
-            className="absolute right-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-white text-gray-500 shadow ring-1 ring-gray-200 hover:text-red-600"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        )}
-      </div>
-      {error ? (
-        <p className={FIELD_ERROR}>{error}</p>
-      ) : (
-        preview &&
-        !file && <p className="mt-1.5 text-xs text-gray-500">Saved signature. Click the box to replace it.</p>
-      )}
-    </div>
-  );
-};
 
 /**
  * Chairman and secretary signatures for an LGA, printed on its certificates. Creates the record
@@ -140,7 +69,7 @@ const Signatures = () => {
     const next: Record<string, string> = {};
     // A new record needs both signatures: certificates print them.
     for (const { file, title } of SIGNERS) {
-      if (!existing && !files[file]) next[file] = `Upload the ${title.toLowerCase()}'s signature.`;
+      if (!existing && !files[file]) next[file] = `Add the ${title.toLowerCase()}'s signature: draw it or upload it.`;
     }
     setErrors(next);
     if (Object.keys(next).length > 0) return;
@@ -210,13 +139,14 @@ const Signatures = () => {
                   </div>
                 </div>
                 <div className="space-y-5">
-                  <SignatureInput
+                  <SignatureField
                     id={file}
                     label="Signature"
                     file={files[file]}
                     savedUrl={existing?.[file]}
                     error={errors[file]}
                     onChange={(next) => setFile(file, next)}
+                    onError={(message) => setErrors((previous) => ({ ...previous, [file]: message }))}
                   />
                 </div>
               </section>
@@ -235,7 +165,7 @@ const Signatures = () => {
             <button
               type="submit"
               disabled={busy || Boolean(existing && !files.chairmanSignature && !files.secretarySignature)}
-              title={existing && !files.chairmanSignature && !files.secretarySignature ? "Choose a new signature to save" : undefined}
+              title={existing && !files.chairmanSignature && !files.secretarySignature ? "Draw or upload a new signature to save" : undefined}
               className={BUTTON_PRIMARY}
             >
               {(register.isPending || update.isPending) && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}

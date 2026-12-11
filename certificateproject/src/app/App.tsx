@@ -18,7 +18,6 @@ const ApplicationReview = lazy(() => import("@/components/ApplicationReview"));
 const Successful = lazy(() => import("@/components/Successful"));
 const Banktransfer = lazy(() => import("@/components/Banktransfer"));
 const ResetPassword = lazy(() => import("@/components/ResetPassword"));
-const Role = lazy(() => import("@/components/Role"));
 const OfficialLogin = lazy(() => import("@/components/OfficialLogin"));
 const VerifyEmail = lazy(() => import("@/components/VerifyEmail"));
 const RequestEmailVerification = lazy(() => import("@/components/RequestEmailVerification"));
@@ -45,7 +44,8 @@ const App = () => (
       <Routes>
         {/* ---------- Public ---------- */}
         <Route path="/" element={<Home />} />
-        <Route path="/role" element={<Role />} />
+        {/* Sign in goes straight to the applicant login; staff use /official, shared with them directly. */}
+        <Route path="/role" element={<Navigate to="/login" replace />} />
         <Route path="/signup" element={<SignUp />} />
         <Route path="/login" element={<Login />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />

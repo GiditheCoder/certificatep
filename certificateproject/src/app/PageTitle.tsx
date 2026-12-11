@@ -7,7 +7,6 @@ const SITE = "Obafemi Owode Certificate of Origin";
 const TITLES: Array<[match: string | RegExp, title: string]> = [
   ["/signup", "Create an account"],
   ["/login", "Sign in"],
-  ["/role", "Choose how to sign in"],
   ["/forgot-password", "Reset your password"],
   ["/resetpassword", "Set a new password"],
   ["/verify-email", "Verify your email"],

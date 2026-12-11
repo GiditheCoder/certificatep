@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { AlertCircle, FileText, Loader2, X } from "lucide-react";
+import { AlertCircle, Loader2, X } from "lucide-react";
 import {
   applicationsApi,
   findResumableApplication,
   isEditableApplication,
   useCreateApplication,
-  useRefreshApplications,
   useUpdateApplication,
 } from "@/api/applications";
 import { useUser } from "@/context/userContext";
@@ -24,7 +23,7 @@ import {
   INPUT_FILTERS,
   MAX_FILE_BYTES,
   NO_SAVED_FILES,
-  TEXT_FIELDS,
+  FORM_SECTIONS,
   applicationToForm,
   snapshotOf,
   toApplicationInput,
@@ -62,7 +61,6 @@ const Application = () => {
 
   const createApplication = useCreateApplication();
   const updateApplication = useUpdateApplication();
-  const refreshApplications = useRefreshApplications();
   const face = useFaceDetection();
 
   const [values, setValues] = useState<ApplicationFormValues>(EMPTY_FORM);
@@ -81,21 +79,16 @@ const Application = () => {
   const savedSnapshot = useRef<string | null>(null);
   const loadedId = useRef<string | null>(null);
   const passportInput = useRef<HTMLInputElement>(null);
-  const documentInput = useRef<HTMLInputElement>(null);
 
   const newPassportUrl = useObjectUrl(values.passport);
-  const newDocumentUrl = useObjectUrl(values.docFromCommunityHead);
   const passportPreview = newPassportUrl ?? savedFiles.passport;
   const saving = createApplication.isPending || updateApplication.isPending;
 
-  // Flutterwave sends the user back with ?status=successful after paying online.
+  // Older payment links return here with Flutterwave's ?status=…; the result page checks it.
   useEffect(() => {
-    if (paymentStatus !== "successful") return undefined;
-    void refreshApplications();
-    toast.success("🎉 Payment confirmed successfully!");
-    const timer = window.setTimeout(() => navigate("/successful"), 1000);
-    return () => window.clearTimeout(timer);
-  }, [paymentStatus, navigate, refreshApplications]);
+    if (!paymentStatus) return;
+    navigate(`/successful?${searchParams.toString()}`, { replace: true });
+  }, [paymentStatus, navigate, searchParams]);
 
   // Load the application being edited (?id=...) or resume the latest unpaid one.
   useEffect(() => {
@@ -138,7 +131,7 @@ const Application = () => {
         savedSnapshot.current = snapshotOf(formValues);
         setApplicationId(app._id);
         setValues(formValues);
-        setSavedFiles({ passport: app.passport || null, docFromCommunityHead: app.docFromCommunityHead || null });
+        setSavedFiles({ passport: app.passport || null });
         setRejectionReason(app.status === "rejected" ? (app.rejectionReason ?? "") : null);
         setInReview(app.status === "pending");
 
@@ -194,23 +187,6 @@ const Application = () => {
     setField("passport", null);
     setSavedFiles((previous) => ({ ...previous, passport: null }));
     if (passportInput.current) passportInput.current.value = "";
-  };
-
-  const handleDocumentChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const input = event.target;
-    const file = input.files?.[0];
-    if (!file) return;
-    if (file.size > MAX_FILE_BYTES) {
-      toast.error("File too large. Max size is 3MB.");
-      input.value = "";
-      return;
-    }
-    setField("docFromCommunityHead", file);
-  };
-
-  const removeDocument = () => {
-    setField("docFromCommunityHead", null);
-    if (documentInput.current) documentInput.current.value = "";
   };
 
   const handleSubmit = async (event: FormEvent) => {
@@ -321,144 +297,58 @@ const Application = () => {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-            <div>
-              <label htmlFor="fullNames" className={LABEL}>
-                Full Name <span className="text-red-500">*</span>
-              </label>
-              <input
-                id="fullNames"
-                type="text"
-                name="fullNames"
-                autoComplete="name"
-                value={values.fullNames}
-                onChange={handleTextChange}
-                placeholder="John Doe"
-                aria-invalid={Boolean(errors.fullNames) || undefined}
-                aria-describedby={describedBy("fullNames")}
-                className={inputClass(Boolean(errors.fullNames))}
-              />
-              <FieldError id="fullNames-error" message={errors.fullNames} />
-            </div>
-
-            <div>
-              <label id="dateOfBirth-label" htmlFor="dateOfBirth" className={LABEL}>
-                Date of Birth <span className="text-red-500">*</span>
-              </label>
-              <DateOfBirthInput
-                id="dateOfBirth"
-                labelledBy="dateOfBirth-label"
-                value={values.dateOfBirth}
-                onChange={(value) => setField("dateOfBirth", value)}
-                invalid={Boolean(errors.dateOfBirth)}
-                describedBy={describedBy("dateOfBirth")}
-              />
-              <FieldError id="dateOfBirth-error" message={errors.dateOfBirth} />
-            </div>
-
-            {TEXT_FIELDS.map((field) => (
-              <div key={field.name}>
-                <label htmlFor={field.name} className={LABEL}>
-                  {field.label}
-                  {field.required && <span className="text-red-500"> *</span>}
-                </label>
-                <input
-                  id={field.name}
-                  type="text"
-                  inputMode={field.inputMode}
-                  name={field.name}
-                  value={values[field.name]}
-                  onChange={handleTextChange}
-                  placeholder={field.placeholder}
-                  aria-invalid={Boolean(errors[field.name]) || undefined}
-                  aria-describedby={describedBy(field.name)}
-                  className={inputClass(Boolean(errors[field.name]))}
-                />
-                <FieldError id={`${field.name}-error`} message={errors[field.name]} />
-              </div>
+            {FORM_SECTIONS.map((section) => (
+              <fieldset key={section.title} className="space-y-5">
+                <legend className="mb-1 text-sm font-semibold uppercase tracking-wide text-gray-500">{section.title}</legend>
+                {section.fields.map((field) => {
+                  const error = errors[field.name];
+                  const hintId = field.hint ? `${field.name}-hint` : undefined;
+                  const describedByIds = [hintId, describedBy(field.name)].filter(Boolean).join(" ") || undefined;
+                  return (
+                    <div key={field.name}>
+                      <label id={`${field.name}-label`} htmlFor={field.name} className={LABEL}>
+                        {field.label}
+                        {field.required ? (
+                          <span className="text-red-500"> *</span>
+                        ) : (
+                          <span className="text-xs font-normal text-gray-400"> (optional)</span>
+                        )}
+                      </label>
+                      {field.kind === "date" ? (
+                        <DateOfBirthInput
+                          id={field.name}
+                          labelledBy={`${field.name}-label`}
+                          value={values.dateOfBirth}
+                          onChange={(value) => setField("dateOfBirth", value)}
+                          invalid={Boolean(error)}
+                          describedBy={describedByIds}
+                        />
+                      ) : (
+                        <input
+                          id={field.name}
+                          type={field.kind === "tel" ? "tel" : "text"}
+                          inputMode={field.kind === "tel" ? "tel" : undefined}
+                          name={field.name}
+                          autoComplete={field.autoComplete}
+                          value={values[field.name]}
+                          onChange={handleTextChange}
+                          placeholder={field.placeholder}
+                          aria-invalid={Boolean(error) || undefined}
+                          aria-describedby={describedByIds}
+                          className={inputClass(Boolean(error))}
+                        />
+                      )}
+                      {field.hint && (
+                        <p id={hintId} className="mt-1.5 text-xs text-gray-500">
+                          {field.hint}
+                        </p>
+                      )}
+                      <FieldError id={`${field.name}-error`} message={error} />
+                    </div>
+                  );
+                })}
+              </fieldset>
             ))}
-
-            <div>
-              <label htmlFor="currentAddress" className={LABEL}>
-                Current Address <span className="text-red-500">*</span>
-              </label>
-              <input
-                id="currentAddress"
-                type="text"
-                name="currentAddress"
-                autoComplete="street-address"
-                value={values.currentAddress}
-                onChange={handleTextChange}
-                placeholder="No 2, Moon Street, Akute"
-                aria-invalid={Boolean(errors.currentAddress) || undefined}
-                aria-describedby={describedBy("currentAddress")}
-                className={inputClass(Boolean(errors.currentAddress))}
-              />
-              <FieldError id="currentAddress-error" message={errors.currentAddress} />
-            </div>
-
-            <div className="mt-6">
-              <label htmlFor="docFromCommunityHead" className={LABEL}>
-                Document from Community Head <span className="text-gray-400 text-xs">(Optional)</span>
-              </label>
-              <input
-                id="docFromCommunityHead"
-                ref={documentInput}
-                type="file"
-                accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
-                onChange={handleDocumentChange}
-                className={`${FILE_INPUT_CLASS} border-gray-300 focus:ring-2 focus:ring-green-600`}
-              />
-
-              {values.docFromCommunityHead && (
-                <div className="mt-3 flex items-center gap-3">
-                  {values.docFromCommunityHead.type.startsWith("image/") && newDocumentUrl ? (
-                    <div className="relative">
-                      <img src={newDocumentUrl} alt="Selected document" className="w-20 h-20 object-cover rounded-md border" />
-                      <button
-                        type="button"
-                        onClick={removeDocument}
-                        aria-label="Remove document"
-                        className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="relative flex items-center gap-2 border p-2 rounded-md bg-gray-50">
-                      <FileText className="h-6 w-6 text-gray-600" aria-hidden="true" />
-                      <span className="text-xs text-green-600 font-medium truncate max-w-[160px]">
-                        {values.docFromCommunityHead.name}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={removeDocument}
-                        aria-label="Remove document"
-                        className="ml-auto bg-red-500 hover:bg-red-600 text-white rounded-full w-5 h-5 flex items-center justify-center"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {!values.docFromCommunityHead && savedFiles.docFromCommunityHead && (
-                <p className="mt-2 text-xs text-gray-600">
-                  Saved document:{" "}
-                  <a
-                    href={savedFiles.docFromCommunityHead}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="font-medium text-green-700 underline"
-                  >
-                    view
-                  </a>{" "}
-                  (upload a new file to replace it)
-                </p>
-              )}
-
-              <p className="text-xs text-gray-500 font-medium mt-2">Supported formats: PDF, images, Word (Max: 3MB)</p>
-            </div>
 
             <div>
               <label htmlFor="passport" className={LABEL}>

@@ -136,9 +136,14 @@ const CertificatePdf = ({ view, signatory, qrCode }: CertificatePdfProps) => {
               <Text style={styles.bodyText}>whose photograph passport is affixed above and who resides at</Text>
               <Text style={[styles.bodyText, styles.emphasized]}>{view.currentAddress}</Text>
               <Text style={styles.bodyText}>
-                is a native of <Text style={styles.emphasized}>{view.nativeTown}</Text> within Polling Unit{" "}
-                <Text style={styles.emphasized}>{view.nativePollingUnit}</Text> of{" "}
-                <Text style={styles.emphasized}>{view.nativePoliticalWard}</Text> of
+                is a native of <Text style={styles.emphasized}>{view.nativeTown}</Text>
+                {view.nativePollingUnit && view.nativePoliticalWard ? (
+                  <>
+                    {" "}within Polling Unit <Text style={styles.emphasized}>{view.nativePollingUnit}</Text> of{" "}
+                    <Text style={styles.emphasized}>{view.nativePoliticalWard}</Text>
+                  </>
+                ) : null}{" "}
+                of
               </Text>
               <Text style={styles.bodyText}>{view.lgaName} Local Government Area of Ogun State, Nigeria.</Text>
               <Text style={styles.issuanceText}>
