@@ -102,8 +102,8 @@ export interface ApplicationInput {
   purpose: string;
   phone: string;
   fatherPhone?: string;
-  communityHeadName: string;
-  communityHeadContact: string;
+  communityHeadName?: string;
+  communityHeadContact?: string;
   /** Files are only sent when a new one was picked; otherwise the stored one is kept. */
   passport?: File | null;
   communityHeadDocument?: File | null;
