@@ -24,6 +24,7 @@
     "react-qr-code": "^2.2.0",
     "react-router-dom": "^7.9.3",
     "react-toastify": "^11.0.5",
+    "signature_pad": "5.1.4",
     "tailwindcss": "^4.1.14",
     "zod": "^4.6.7"
   },
