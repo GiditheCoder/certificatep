@@ -7,8 +7,8 @@
   - Contact and purpose: purpose of the certificate, telephone number, father's phone number (optional).
 - Fields are sent with the names in the Postman collection (`placeOfOrigin`, `homeAddress`, `residentialAddress`, `placeOfBirth`, `fatherName`, `fatherHomeAddress`, `motherName`, `motherHomeAddress`, `motherMaidenName`, `purpose`, `phone`, `fatherPhone`).
 - NIN, village, ward, polling unit, community head and the community head's letter are removed.
-- Older applications still show their original details on the applicant's and the official's pages.
-- The certificate reads the residence and place of origin from the new fields. The polling-unit and ward phrase only appears when an older application has them.
+- The database was cleared for this change, so every page reads only the new fields; the old fields and the community head's letter link are gone.
+- The certificate reads the residence (present residence, else home address) and the place of origin from the new fields; the polling-unit and ward phrase is gone.
 
 ## Payment result page (`/successful`)
 - Reads Flutterwave's `?status=`: cancelled and failed payments now say so instead of showing success.
@@ -35,7 +35,7 @@
 - Tested in the browser with a stubbed backend:
   - the signatures page: drawing, uploading and saving, including a clean scan, a shadowed photo and a blank sheet;
   - the sign-in link.
-- Checked the form validation, the request contents and the display of older applications in code.
+- Checked the form validation and the request contents in code.
 - Not yet tested against the live backend or with real Flutterwave payments.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

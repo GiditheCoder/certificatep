@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { CheckCircle2, ExternalLink, FileText, Loader2, PenLine, ShieldCheck, XCircle } from "lucide-react";
+import { CheckCircle2, Loader2, PenLine, ShieldCheck, XCircle } from "lucide-react";
 import { MIN_REJECTION_REASON, useAdminApplication, useReviewApplication } from "@/api/admin";
 import { useSignatory } from "@/api/signatory";
 import { API_BASE_URL } from "@/config/env";
@@ -121,7 +121,6 @@ const ApproveApplications = () => {
     if (await submitReview(false, trimmed)) setRejecting(false);
   };
 
-  const letterUrl = fileUrl(application?.docFromCommunityHead ?? undefined);
 
   return (
     <StaffLayout
@@ -171,23 +170,6 @@ const ApproveApplications = () => {
               <Detail label="Application ID" value={application._id} code />
             </Group>
 
-            {letterUrl && (
-              <section className="border-t border-gray-100 px-5 py-5 sm:px-6">
-                <h3 className="mb-3 text-sm font-semibold text-gray-900">Documents</h3>
-                <a
-                  href={letterUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="group flex items-center gap-3 rounded-xl border border-gray-200 p-3 transition hover:border-green-300 hover:bg-green-50/40"
-                >
-                  <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-green-50 text-green-600">
-                    <FileText className="h-5 w-5" aria-hidden="true" />
-                  </span>
-                  <span className="flex-1 text-sm font-medium text-gray-800">Letter from the community head</span>
-                  <ExternalLink className="h-4 w-4 text-gray-400 group-hover:text-green-600" aria-hidden="true" />
-                </a>
-              </section>
-            )}
           </article>
 
           <aside className={`${CARD} p-5 sm:p-6 lg:sticky lg:top-24`}>
