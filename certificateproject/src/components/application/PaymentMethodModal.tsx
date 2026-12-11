@@ -4,6 +4,7 @@ import { toast } from "react-toastify";
 import { CreditCard, Landmark, Loader2, X } from "lucide-react";
 import { usePayForApplication } from "@/api/applications";
 import { getErrorMessage } from "@/lib/http";
+import { rememberPayment } from "@/lib/pendingPayment";
 import type { PaymentMethod } from "@/types/api";
 
 const OPTIONS: ReadonlyArray<{ value: PaymentMethod; title: string; description: string; icon: ReactNode }> = [
@@ -79,6 +80,7 @@ const PaymentMethodModal = ({ applicationId, open, onClose }: PaymentMethodModal
       }
 
       if (!result.paymentLink) throw new Error("The payment link was not returned. Please try again.");
+      rememberPayment({ source: "application", sourceId: applicationId, txRef: result.txRef });
       toast.success("Redirecting you to the payment page...");
       window.location.assign(result.paymentLink);
     } catch (error) {

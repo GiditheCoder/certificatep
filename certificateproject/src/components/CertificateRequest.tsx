@@ -5,6 +5,7 @@ import { Building2, CreditCard, Loader2, Mail } from "lucide-react";
 import { useRequestVerificationCode } from "@/api/certificates";
 import { useUser } from "@/context/userContext";
 import { getErrorMessage } from "@/lib/http";
+import { rememberPayment } from "@/lib/pendingPayment";
 import { email as emailRule } from "@/lib/validation";
 import type { TransferAccount } from "@/types/api";
 import StaffLayout from "@/components/staff/StaffLayout";
@@ -75,6 +76,7 @@ const CertificateRequest = () => {
 
       if (data.paymentLink) {
         const link = data.paymentLink;
+        rememberPayment({ source: "certificate", sourceId: certificateId, txRef: data.txRef });
         toast.info("Redirecting to payment page...");
         setTimeout(() => window.location.assign(link), 1500);
         return;
