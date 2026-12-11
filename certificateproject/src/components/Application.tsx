@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { AlertCircle, Loader2, X } from "lucide-react";
+import { AlertCircle, FileText, Loader2, X } from "lucide-react";
 import {
   applicationsApi,
   findResumableApplication,
@@ -24,12 +24,14 @@ import {
   MAX_FILE_BYTES,
   NO_SAVED_FILES,
   FORM_SECTIONS,
+  COMMUNITY_HEAD_SECTION,
   applicationToForm,
   snapshotOf,
   toApplicationInput,
   validateApplication,
   type ApplicationFormValues,
   type ApplicationTextFields,
+  type FieldSpec,
   type FormErrors,
   type SavedFiles,
 } from "./application/applicationForm";
@@ -79,6 +81,7 @@ const Application = () => {
   const savedSnapshot = useRef<string | null>(null);
   const loadedId = useRef<string | null>(null);
   const passportInput = useRef<HTMLInputElement>(null);
+  const letterInput = useRef<HTMLInputElement>(null);
 
   const newPassportUrl = useObjectUrl(values.passport);
   const passportPreview = newPassportUrl ?? savedFiles.passport;
@@ -131,7 +134,7 @@ const Application = () => {
         savedSnapshot.current = snapshotOf(formValues);
         setApplicationId(app._id);
         setValues(formValues);
-        setSavedFiles({ passport: app.passport || null });
+        setSavedFiles({ passport: app.passport || null, docFromCommunityHead: app.docFromCommunityHead || null });
         setRejectionReason(app.status === "rejected" ? (app.rejectionReason ?? "") : null);
         setInReview(app.status === "pending");
 
@@ -188,6 +191,76 @@ const Application = () => {
     setSavedFiles((previous) => ({ ...previous, passport: null }));
     if (passportInput.current) passportInput.current.value = "";
   };
+
+  const handleLetterChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.target;
+    const file = input.files?.[0];
+    if (!file) return;
+    if (file.size > MAX_FILE_BYTES) {
+      setErrors((previous) => ({ ...previous, docFromCommunityHead: "File too large. Max size is 3MB." }));
+      input.value = "";
+      return;
+    }
+    setField("docFromCommunityHead", file);
+  };
+
+  const removeLetter = () => {
+    setField("docFromCommunityHead", null);
+    if (letterInput.current) letterInput.current.value = "";
+  };
+
+  const renderSection = (section: { title: string; fields: readonly FieldSpec[] }) => (
+    <fieldset key={section.title} className="space-y-5">
+      <legend className="mb-1 text-sm font-semibold uppercase tracking-wide text-gray-500">{section.title}</legend>
+      {section.fields.map((field) => {
+        const error = errors[field.name];
+        const hintId = field.hint ? `${field.name}-hint` : undefined;
+        const describedByIds = [hintId, describedBy(field.name)].filter(Boolean).join(" ") || undefined;
+        return (
+          <div key={field.name}>
+            <label id={`${field.name}-label`} htmlFor={field.name} className={LABEL}>
+              {field.label}
+              {field.required ? (
+                <span className="text-red-500"> *</span>
+              ) : (
+                <span className="text-xs font-normal text-gray-400"> (optional)</span>
+              )}
+            </label>
+            {field.kind === "date" ? (
+              <DateOfBirthInput
+                id={field.name}
+                labelledBy={`${field.name}-label`}
+                value={values.dateOfBirth}
+                onChange={(value) => setField("dateOfBirth", value)}
+                invalid={Boolean(error)}
+                describedBy={describedByIds}
+              />
+            ) : (
+              <input
+                id={field.name}
+                type={field.kind === "tel" ? "tel" : "text"}
+                inputMode={field.kind === "tel" ? "tel" : undefined}
+                name={field.name}
+                autoComplete={field.autoComplete}
+                value={values[field.name]}
+                onChange={handleTextChange}
+                placeholder={field.placeholder}
+                aria-invalid={Boolean(error) || undefined}
+                aria-describedby={describedByIds}
+                className={inputClass(Boolean(error))}
+              />
+            )}
+            {field.hint && (
+              <p id={hintId} className="mt-1.5 text-xs text-gray-500">
+                {field.hint}
+              </p>
+            )}
+            <FieldError id={`${field.name}-error`} message={error} />
+          </div>
+        );
+      })}
+    </fieldset>
+  );
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -297,58 +370,7 @@ const Application = () => {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-            {FORM_SECTIONS.map((section) => (
-              <fieldset key={section.title} className="space-y-5">
-                <legend className="mb-1 text-sm font-semibold uppercase tracking-wide text-gray-500">{section.title}</legend>
-                {section.fields.map((field) => {
-                  const error = errors[field.name];
-                  const hintId = field.hint ? `${field.name}-hint` : undefined;
-                  const describedByIds = [hintId, describedBy(field.name)].filter(Boolean).join(" ") || undefined;
-                  return (
-                    <div key={field.name}>
-                      <label id={`${field.name}-label`} htmlFor={field.name} className={LABEL}>
-                        {field.label}
-                        {field.required ? (
-                          <span className="text-red-500"> *</span>
-                        ) : (
-                          <span className="text-xs font-normal text-gray-400"> (optional)</span>
-                        )}
-                      </label>
-                      {field.kind === "date" ? (
-                        <DateOfBirthInput
-                          id={field.name}
-                          labelledBy={`${field.name}-label`}
-                          value={values.dateOfBirth}
-                          onChange={(value) => setField("dateOfBirth", value)}
-                          invalid={Boolean(error)}
-                          describedBy={describedByIds}
-                        />
-                      ) : (
-                        <input
-                          id={field.name}
-                          type={field.kind === "tel" ? "tel" : "text"}
-                          inputMode={field.kind === "tel" ? "tel" : undefined}
-                          name={field.name}
-                          autoComplete={field.autoComplete}
-                          value={values[field.name]}
-                          onChange={handleTextChange}
-                          placeholder={field.placeholder}
-                          aria-invalid={Boolean(error) || undefined}
-                          aria-describedby={describedByIds}
-                          className={inputClass(Boolean(error))}
-                        />
-                      )}
-                      {field.hint && (
-                        <p id={hintId} className="mt-1.5 text-xs text-gray-500">
-                          {field.hint}
-                        </p>
-                      )}
-                      <FieldError id={`${field.name}-error`} message={error} />
-                    </div>
-                  );
-                })}
-              </fieldset>
-            ))}
+            {FORM_SECTIONS.map(renderSection)}
 
             <div>
               <label htmlFor="passport" className={LABEL}>
@@ -394,6 +416,50 @@ const Application = () => {
               <p className="text-xs text-gray-500 font-medium mt-1">
                 Maximum file size: 3MB. A passport-style headshot: just your head and shoulders, facing the camera.
               </p>
+            </div>
+
+            {renderSection(COMMUNITY_HEAD_SECTION)}
+
+            <div>
+              <label htmlFor="docFromCommunityHead" className={LABEL}>
+                Letter from the community head <span className="text-xs font-normal text-gray-400">(optional)</span>
+              </label>
+              <input
+                id="docFromCommunityHead"
+                ref={letterInput}
+                type="file"
+                accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                onChange={handleLetterChange}
+                aria-invalid={Boolean(errors.docFromCommunityHead) || undefined}
+                aria-describedby={describedBy("docFromCommunityHead")}
+                className={`${FILE_INPUT_CLASS} ${errors.docFromCommunityHead ? "border-red-600" : "border-gray-300"}`}
+              />
+              <FieldError id="docFromCommunityHead-error" message={errors.docFromCommunityHead} />
+              {values.docFromCommunityHead ? (
+                <div className="mt-3 inline-flex max-w-full items-center gap-2 rounded-lg border bg-gray-50 p-2">
+                  <FileText className="h-5 w-5 shrink-0 text-gray-600" aria-hidden="true" />
+                  <span className="truncate text-xs font-medium text-green-700">{values.docFromCommunityHead.name}</span>
+                  <button
+                    type="button"
+                    onClick={removeLetter}
+                    aria-label="Remove the community head's letter"
+                    className="rounded-full p-1 text-gray-500 hover:bg-gray-200 hover:text-red-600"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              ) : (
+                savedFiles.docFromCommunityHead && (
+                  <p className="mt-2 text-xs text-gray-600">
+                    Saved letter:{" "}
+                    <a href={savedFiles.docFromCommunityHead} target="_blank" rel="noreferrer" className="font-medium text-green-700 underline">
+                      view
+                    </a>{" "}
+                    (choose a new file to replace it)
+                  </p>
+                )
+              )}
+              <p className="mt-1 text-xs font-medium text-gray-500">PDF, image or Word document, up to 3MB.</p>
             </div>
 
             {resubmitting && (

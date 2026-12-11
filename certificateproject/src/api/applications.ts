@@ -9,7 +9,7 @@ import type {
   PaymentMethod,
 } from "@/types/api";
 
-const FILE_FIELDS = ["passport"] as const;
+const FILE_FIELDS = ["passport", "docFromCommunityHead"] as const;
 
 // ---------------------------------------------------------------- requests  (/application/*)
 

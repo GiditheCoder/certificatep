@@ -5,9 +5,10 @@
   - About you: name, place of origin, home address (within the LG), present residence (if different), date and place of birth.
   - Parents: father's name and home address; mother's name, home address (if different) and maiden name.
   - Contact and purpose: purpose of the certificate, telephone number, father's phone number (optional).
+  - Community head, at the end after the passport photo: name and phone number (required) and their letter (optional upload).
 - Fields are sent with the names in the Postman collection (`placeOfOrigin`, `homeAddress`, `residentialAddress`, `placeOfBirth`, `fatherName`, `fatherHomeAddress`, `motherName`, `motherHomeAddress`, `motherMaidenName`, `purpose`, `phone`, `fatherPhone`).
-- NIN, village, ward, polling unit, community head and the community head's letter are removed.
-- The database was cleared for this change, so every page reads only the new fields; the old fields and the community head's letter link are gone.
+- NIN, village, ward and polling unit are removed.
+- The database was cleared for this change, so every page reads only the new fields. The applicant's and staff pages also show the community head and link the letter.
 - The certificate reads the residence (present residence, else home address) and the place of origin from the new fields; the polling-unit and ward phrase is gone.
 
 ## Payment result page (`/successful`)
@@ -26,6 +27,7 @@
 - What's saved is a tightly cropped PNG with a transparent background, so only the signature shows on the certificate. It's the same image upload the backend already accepts.
 
 ## Backend notes
+- The community head fields (`communityHead`, `communityHeadContact`, and the `docFromCommunityHead` file) are sent with the application, but the Postman collection no longer lists them. Please confirm the backend saves and returns them.
 - The new form doesn't send `lga` or `stateOfOrigin`; it assumes the backend sets them, since they decide which signatures go on the certificate.
 - Blank optional fields are left out of the request, so clearing one while editing may leave the old value on the server.
 - Flutterwave's redirect URL should point to `/successful`.

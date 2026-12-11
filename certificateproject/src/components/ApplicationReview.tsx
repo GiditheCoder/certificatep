@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { Lock, Pencil } from "lucide-react";
+import { FileText, Lock, Pencil } from "lucide-react";
 import { isEditableApplication, useApplication } from "@/api/applications";
 import { getErrorMessage } from "@/lib/http";
 import StaffLayout from "@/components/staff/StaffLayout";
@@ -110,6 +110,17 @@ const ApplicationReview = () => {
             <div className="min-w-0">
               <p className="text-sm text-gray-500">Passport photograph</p>
               <p className="truncate font-semibold text-gray-900">{application.fullNames}</p>
+              {application.docFromCommunityHead && (
+                <a
+                  href={application.docFromCommunityHead}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-2 flex items-center gap-1 text-xs font-medium text-green-700 underline"
+                >
+                  <FileText className="h-4 w-4" aria-hidden="true" />
+                  Community head document
+                </a>
+              )}
             </div>
           </div>
 

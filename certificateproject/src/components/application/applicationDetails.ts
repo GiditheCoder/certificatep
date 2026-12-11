@@ -46,6 +46,13 @@ export const applicationDetails = (app: Application): DetailSection[] => {
         ["Father's phone number", app.fatherPhone],
       ],
     },
+    {
+      title: "Community head",
+      rows: [
+        ["Name of community head", app.communityHead],
+        ["Community head's phone number", app.communityHeadContact],
+      ],
+    },
   ];
   return sections
     .map((section) => ({
