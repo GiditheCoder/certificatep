@@ -110,6 +110,28 @@ const paperTone = (data: Uint8ClampedArray, width: number, height: number) => {
 };
 
 /**
+ * Clears visible pixels with fewer than SPECK_NEIGHBOURS visible neighbours: grain and dust in dark,
+ * noisy corners of a photo, which would otherwise print as dots and stretch the crop.
+ */
+const SPECK_NEIGHBOURS = 3;
+const removeSpecks = (data: Uint8ClampedArray, width: number, height: number) => {
+  const visible = new Uint8Array(width * height);
+  for (let p = 0; p < width * height; p += 1) visible[p] = (data[p * 4 + 3] ?? 0) >= CROP_ALPHA ? 1 : 0;
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      if (!visible[y * width + x]) continue;
+      let neighbours = 0;
+      for (let dy = -1; dy <= 1; dy += 1) {
+        for (let dx = -1; dx <= 1; dx += 1) {
+          if ((dx || dy) && visible[(y + dy) * width + (x + dx)] && x + dx >= 0 && x + dx < width) neighbours += 1;
+        }
+      }
+      if (neighbours < SPECK_NEIGHBOURS) data[(y * width + x) * 4 + 3] = 0;
+    }
+  }
+};
+
+/**
  * Removes the paper from an uploaded signature and crops to the ink. Throws when no ink is found
  * (a blank or very faint image).
  */
@@ -134,6 +156,7 @@ export const removeSignatureBackground = async (file: File): Promise<File> => {
       data[i + 3] = Math.round((data[i + 3] ?? 255) * inkness);
     }
   }
+  removeSpecks(data, width, height);
   context.putImageData(pixels, 0, 0);
 
   const cropped = cropToInk(canvas);
