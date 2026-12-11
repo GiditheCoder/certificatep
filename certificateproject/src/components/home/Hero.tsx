@@ -48,7 +48,7 @@ const Hero = () => {
 
   const navLinks = (
     <>
-      <Link to="/role" className="text-[#475467] font-semibold text-sm sm:text-base lg:text-lg px-3 py-1 md:px-0 md:py-0">
+      <Link to="/login" className="text-[#475467] font-semibold text-sm sm:text-base lg:text-lg px-3 py-1 md:px-0 md:py-0">
         Sign in
       </Link>
       <Link
