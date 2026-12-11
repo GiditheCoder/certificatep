@@ -11,50 +11,7 @@ import { LoadingState } from "@/components/staff/ui";
 import ApplicationSteps from "./application/ApplicationSteps";
 import PaymentMethodModal from "./application/PaymentMethodModal";
 import { DECLARATION } from "./application/applicationForm";
-import type { Application } from "@/types/api";
-
-type Row = readonly [label: string, value: string | null | undefined];
-
-const formatDate = (value: string | undefined) => {
-  if (!value) return "";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? value
-    : date.toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
-};
-
-const buildSections = (app: Application): Array<{ title: string; rows: Row[] }> => [
-  {
-    title: "Personal details",
-    rows: [
-      ["Full name", app.fullNames],
-      ["Date of birth", formatDate(app.dateOfBirth)],
-      ["NIN", app.nin],
-      ["Current address", app.currentAddress],
-    ],
-  },
-  {
-    title: "Origin",
-    rows: [
-      ["State of origin", app.stateOfOrigin],
-      ["LGA of origin", app.lga],
-      ["Native town", app.nativeTown],
-      ["Native political ward", app.nativePoliticalWard],
-      ["Native polling unit", app.nativePollingUnit],
-      ["Village", app.village],
-    ],
-  },
-  {
-    title: "Family & community",
-    rows: [
-      ["Father's name", app.fatherNames],
-      ["Mother's name", app.motherNames],
-      ["Community head", app.communityHead],
-      ["Community head contact", app.communityHeadContact],
-    ],
-  },
-];
-
+import { applicationDetails } from "./application/applicationDetails";
 
 /**
  * Step 2: shows the application exactly as the backend saved it, asks for the
@@ -67,7 +24,7 @@ const ApplicationReview = () => {
   const [declared, setDeclared] = useState(false);
   const [paymentOpen, setPaymentOpen] = useState(false);
 
-  const sections = useMemo(() => (application ? buildSections(application) : []), [application]);
+  const sections = useMemo(() => (application ? applicationDetails(application) : []), [application]);
   /** Only unpaid applications are paid for from here; other statuses just show the details. */
   const editable = application?.status === "pending_payment";
   /** Anything not yet approved can still be changed from the form. */
@@ -184,9 +141,7 @@ const ApplicationReview = () => {
                 )}
               </div>
               <dl className="divide-y divide-gray-100 rounded-xl border border-gray-200/80">
-                {section.rows
-                  .filter(([, value]) => value != null && String(value).trim() !== "")
-                  .map(([label, value]) => (
+                {section.rows.map(([label, value]) => (
                     <div key={label} className="grid grid-cols-1 gap-1 px-4 py-2.5 sm:grid-cols-3">
                       <dt className="text-sm text-gray-500">{label}</dt>
                       <dd className="break-words text-sm font-medium text-gray-900 sm:col-span-2">{value}</dd>

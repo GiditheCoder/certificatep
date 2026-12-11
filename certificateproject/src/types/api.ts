@@ -55,20 +55,35 @@ export type ApplicationStatus = "pending_payment" | "pending" | "approved" | "re
 export interface Application extends MongoDocument {
   fullNames: string;
   dateOfBirth?: ISODateString;
+  // Current form (see application/applicationForm.ts).
+  placeOfOrigin?: string;
+  homeAddress?: string;
+  /** Only when different from the home address. */
+  residentialAddress?: string;
+  placeOfBirth?: string;
+  fatherName?: string;
+  fatherHomeAddress?: string;
+  motherName?: string;
+  motherHomeAddress?: string;
+  motherMaidenName?: string;
+  purpose?: string;
+  phone?: string;
+  fatherPhone?: string;
+  // Older applications were made with these fields instead; still shown when present.
   nin?: string;
   fatherNames?: string;
   motherNames?: string;
-  nativeTown: string;
+  nativeTown?: string;
   nativePollingUnit?: string;
-  nativePoliticalWard: string;
+  nativePoliticalWard?: string;
   village?: string;
   communityHead?: string;
   communityHeadContact?: string;
+  docFromCommunityHead?: string | null;
+  docFromCommunityHeadPublicId?: string | null;
+  currentAddress?: string;
   passport: string;
   passportPublicId?: string;
-  docFromCommunityHead: string | null;
-  docFromCommunityHeadPublicId?: string | null;
-  currentAddress: string;
   lga: string;
   stateOfOrigin: string;
   isResidentOfOgun: boolean | null;
@@ -80,23 +95,24 @@ export interface Application extends MongoDocument {
   user: string;
 }
 
-/** Fields sent when creating/updating an application (multipart). */
+/** Fields sent when creating/updating an application (multipart). Empty optionals are left out. */
 export interface ApplicationInput {
   fullNames: string;
+  placeOfOrigin: string;
+  homeAddress: string;
+  residentialAddress?: string;
   dateOfBirth: string;
-  nin?: string;
-  fatherNames?: string;
-  motherNames?: string;
-  nativeTown: string;
-  nativePoliticalWard: string;
-  nativePollingUnit: string;
-  village?: string;
-  communityHead?: string;
-  communityHeadContact?: string;
-  currentAddress: string;
+  placeOfBirth: string;
+  fatherName: string;
+  fatherHomeAddress: string;
+  motherName: string;
+  motherHomeAddress?: string;
+  motherMaidenName: string;
+  purpose: string;
+  phone: string;
+  fatherPhone?: string;
   /** Only sent when a new file was picked; otherwise the stored one is kept. */
   passport?: File | null;
-  docFromCommunityHead?: File | null;
 }
 
 export type PaymentMethod = "ONLINE" | "TRANSFER";

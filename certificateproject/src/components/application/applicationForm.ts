@@ -2,32 +2,32 @@ import { z } from "zod";
 import * as rules from "@/lib/validation";
 import type { Application, ApplicationInput } from "@/types/api";
 
-/** Text fields of the application form. */
+/** Text fields of the application form, named as POST/PATCH /application expects them. */
 export interface ApplicationTextFields {
   fullNames: string;
+  placeOfOrigin: string;
+  homeAddress: string;
+  residentialAddress: string;
   dateOfBirth: string;
-  fatherNames: string;
-  motherNames: string;
-  nativeTown: string;
-  nativePoliticalWard: string;
-  nativePollingUnit: string;
-  village: string;
-  communityHead: string;
-  communityHeadContact: string;
-  currentAddress: string;
-  nin: string;
+  placeOfBirth: string;
+  fatherName: string;
+  fatherHomeAddress: string;
+  motherName: string;
+  motherHomeAddress: string;
+  motherMaidenName: string;
+  purpose: string;
+  phone: string;
+  fatherPhone: string;
 }
 
 export interface ApplicationFormValues extends ApplicationTextFields {
   /** Only a newly picked file; an already-uploaded one is in `SavedFiles`. */
   passport: File | null;
-  docFromCommunityHead: File | null;
 }
 
 /** URLs of files already stored on the backend for this application. */
 export interface SavedFiles {
   passport: string | null;
-  docFromCommunityHead: string | null;
 }
 
 export type FormErrors = Partial<Record<keyof ApplicationFormValues, string>>;
@@ -36,77 +36,125 @@ export const MAX_FILE_BYTES = 3 * 1024 * 1024;
 
 export const EMPTY_FORM: ApplicationFormValues = {
   fullNames: "",
+  placeOfOrigin: "",
+  homeAddress: "",
+  residentialAddress: "",
   dateOfBirth: "",
-  fatherNames: "",
-  motherNames: "",
-  nativeTown: "",
-  nativePoliticalWard: "",
-  nativePollingUnit: "",
-  village: "",
-  communityHead: "",
-  communityHeadContact: "",
-  currentAddress: "",
-  nin: "",
+  placeOfBirth: "",
+  fatherName: "",
+  fatherHomeAddress: "",
+  motherName: "",
+  motherHomeAddress: "",
+  motherMaidenName: "",
+  purpose: "",
+  phone: "",
+  fatherPhone: "",
   passport: null,
-  docFromCommunityHead: null,
 };
 
-export const NO_SAVED_FILES: SavedFiles = { passport: null, docFromCommunityHead: null };
+export const NO_SAVED_FILES: SavedFiles = { passport: null };
 
-/** Simple text inputs, in display order. */
-export const TEXT_FIELDS: ReadonlyArray<{
-  name: Exclude<keyof ApplicationTextFields, "dateOfBirth" | "fullNames" | "currentAddress">;
+export interface FieldSpec {
+  name: keyof ApplicationTextFields;
   label: string;
-  placeholder: string;
+  placeholder?: string;
+  hint?: string;
   required?: boolean;
-  inputMode?: "numeric" | "tel" | "text";
-}> = [
-  { name: "fatherNames", label: "Father's Name", placeholder: "Doe Monk", required: true },
-  { name: "motherNames", label: "Mother's Name", placeholder: "Doe Mara", required: true },
-  { name: "nativeTown", label: "Native Town", placeholder: "Akute", required: true },
-  { name: "nativePoliticalWard", label: "Native Political Ward", placeholder: "Akute Central Ward", required: true },
-  { name: "nativePollingUnit", label: "Native Polling Unit", placeholder: "Enter your native polling unit", required: true },
-  { name: "village", label: "Village", placeholder: "Akute Village", required: true },
-  { name: "communityHead", label: "Community Head", placeholder: "Mr Ajayi Isaac", required: true },
+  /** "date" uses the date-of-birth picker. */
+  kind?: "text" | "date" | "tel";
+  autoComplete?: string;
+}
+
+/** The form, section by section, in the order the LGA's paper form asks. */
+export const FORM_SECTIONS: ReadonlyArray<{ title: string; fields: readonly FieldSpec[] }> = [
   {
-    name: "communityHeadContact",
-    label: "Community Head Contact",
-    placeholder: "e.g. 08012345678 or +2348012345678",
-    required: true,
-    inputMode: "tel",
+    title: "About you",
+    fields: [
+      { name: "fullNames", label: "Name of applicant", placeholder: "John Doe", required: true, autoComplete: "name" },
+      { name: "placeOfOrigin", label: "Place of origin", placeholder: "e.g. Akoko", hint: "Your town or village within the local government.", required: true },
+      { name: "homeAddress", label: "Home address (within the local government)", placeholder: "No 4, Akoko Road, Owode", required: true },
+      {
+        name: "residentialAddress",
+        label: "Present place of residence",
+        placeholder: "No 5, Abeokuta Road, Lagos",
+        hint: "Only if different from your home address.",
+        autoComplete: "street-address",
+      },
+      { name: "dateOfBirth", label: "Date of birth", required: true, kind: "date" },
+      { name: "placeOfBirth", label: "Place of birth", placeholder: "e.g. Obada", required: true },
+    ],
   },
-  { name: "nin", label: "NIN (optional)", placeholder: "28392938921", inputMode: "numeric" },
+  {
+    title: "Parents",
+    fields: [
+      { name: "fatherName", label: "Name of father", placeholder: "Okoro Doe", required: true },
+      { name: "fatherHomeAddress", label: "Father's home address (within the local government)", placeholder: "No 8, Akoko Road, Owode", required: true },
+      { name: "motherName", label: "Name of mother", placeholder: "Martha Doe", required: true },
+      {
+        name: "motherHomeAddress",
+        label: "Mother's home address",
+        placeholder: "No 9, Akoko Road, Owode",
+        hint: "Only if different, within the local government.",
+      },
+      { name: "motherMaidenName", label: "Mother's maiden name", placeholder: "Amos", required: true },
+    ],
+  },
+  {
+    title: "Contact and purpose",
+    fields: [
+      { name: "purpose", label: "Purpose for which the identification is required", placeholder: "e.g. School admission", required: true },
+      { name: "phone", label: "Telephone number", placeholder: "08012345678", required: true, kind: "tel", autoComplete: "tel" },
+      { name: "fatherPhone", label: "Father's phone number", placeholder: "08012345678", kind: "tel" },
+    ],
+  },
 ];
 
 /** Characters each field accepts while typing (others are ignored). */
 export const INPUT_FILTERS: Partial<Record<keyof ApplicationTextFields, RegExp>> = {
-  nin: /^\d*$/,
-  nativePollingUnit: /^[a-zA-Z0-9]*$/,
+  phone: /^[\d+\s\-()]*$/,
+  fatherPhone: /^[\d+\s\-()]*$/,
 };
 
-/** Maps an application returned by the backend onto the form. */
+/** Maps an application returned by the backend onto the form. Older applications used other names. */
 export const applicationToForm = (app: Application): ApplicationFormValues => ({
   ...EMPTY_FORM,
   fullNames: app.fullNames ?? "",
+  placeOfOrigin: app.placeOfOrigin ?? app.nativeTown ?? "",
+  homeAddress: app.homeAddress ?? app.currentAddress ?? "",
+  residentialAddress: app.residentialAddress ?? "",
   dateOfBirth: app.dateOfBirth ? app.dateOfBirth.slice(0, 10) : "",
-  fatherNames: app.fatherNames ?? "",
-  motherNames: app.motherNames ?? "",
-  nativeTown: app.nativeTown ?? "",
-  nativePoliticalWard: app.nativePoliticalWard ?? "",
-  nativePollingUnit: app.nativePollingUnit ?? "",
-  village: app.village ?? "",
-  communityHead: app.communityHead ?? "",
-  communityHeadContact: app.communityHeadContact ?? "",
-  currentAddress: app.currentAddress ?? "",
-  nin: app.nin ?? "",
+  placeOfBirth: app.placeOfBirth ?? "",
+  fatherName: app.fatherName ?? app.fatherNames ?? "",
+  fatherHomeAddress: app.fatherHomeAddress ?? "",
+  motherName: app.motherName ?? app.motherNames ?? "",
+  motherHomeAddress: app.motherHomeAddress ?? "",
+  motherMaidenName: app.motherMaidenName ?? "",
+  purpose: app.purpose ?? "",
+  phone: app.phone ?? "",
+  fatherPhone: app.fatherPhone ?? "",
 });
 
-/** What is sent to the backend: text trimmed, phone in the local 080… form. */
+/** What is sent to the backend: text trimmed, phones in the local 080… form, empty optionals left out. */
 export const toApplicationInput = (values: ApplicationFormValues): ApplicationInput => {
-  const trimmed = Object.fromEntries(
-    Object.entries(values).map(([key, value]) => [key, typeof value === "string" ? value.trim() : value])
-  ) as unknown as ApplicationFormValues;
-  return { ...trimmed, communityHeadContact: rules.toLocalPhone(trimmed.communityHeadContact) };
+  const text = (value: string) => value.trim();
+  const optional = (value: string) => value.trim() || undefined;
+  return {
+    fullNames: text(values.fullNames),
+    placeOfOrigin: text(values.placeOfOrigin),
+    homeAddress: text(values.homeAddress),
+    residentialAddress: optional(values.residentialAddress),
+    dateOfBirth: text(values.dateOfBirth),
+    placeOfBirth: text(values.placeOfBirth),
+    fatherName: text(values.fatherName),
+    fatherHomeAddress: text(values.fatherHomeAddress),
+    motherName: text(values.motherName),
+    motherHomeAddress: optional(values.motherHomeAddress),
+    motherMaidenName: text(values.motherMaidenName),
+    purpose: text(values.purpose),
+    phone: rules.toLocalPhone(values.phone.trim()),
+    fatherPhone: values.fatherPhone.trim() ? rules.toLocalPhone(values.fatherPhone.trim()) : undefined,
+    passport: values.passport,
+  };
 };
 
 /** Comparable fingerprint of the form, used to skip no-op updates. */
@@ -118,26 +166,38 @@ export const snapshotOf = (values: ApplicationFormValues): string =>
     ])
   );
 
+const address = (label: string) =>
+  rules.required(label, 250).pipe(z.string().min(5, "Enter the full address."));
+const optionalAddress = z
+  .string()
+  .trim()
+  .max(250, "Keep the address under 250 characters.")
+  .refine((value) => value === "" || value.length >= 5, "Enter the full address, or leave it empty.");
+const optionalPhone = z
+  .string()
+  .trim()
+  .refine((value) => value === "" || rules.phone.safeParse(value).success, "Enter a valid phone number, or leave it empty.");
+
 const textSchema = z.object({
-  fullNames: rules.fullName("Full name"),
+  fullNames: rules.fullName("Name of applicant"),
+  placeOfOrigin: rules.required("Place of origin", 100),
+  homeAddress: address("Home address"),
+  residentialAddress: optionalAddress,
   dateOfBirth: z
     .string()
     .min(1, "Date of birth is required.")
     .refine((value) => !Number.isNaN(Date.parse(value)), "Enter a valid date.")
     .refine((value) => new Date(value) <= new Date(), "Date of birth cannot be in the future.")
     .refine((value) => new Date(value).getFullYear() >= 1900, "Enter a date after 1900."),
-  fatherNames: rules.fullName("Father's name"),
-  motherNames: rules.fullName("Mother's name"),
-  nativeTown: rules.required("Native town", 100),
-  nativePoliticalWard: rules.required("Native political ward", 100),
-  nativePollingUnit: rules.required("Native polling unit", 50),
-  village: rules.required("Village", 100),
-  communityHead: rules.fullName("Community head"),
-  communityHeadContact: rules.phone,
-  currentAddress: rules.required("Current address", 250).pipe(
-    z.string().min(5, "Enter your full address.")
-  ),
-  nin: rules.nin,
+  placeOfBirth: rules.required("Place of birth", 100),
+  fatherName: rules.fullName("Father's name"),
+  fatherHomeAddress: address("Father's home address"),
+  motherName: rules.fullName("Mother's name"),
+  motherHomeAddress: optionalAddress,
+  motherMaidenName: rules.personName("Mother's maiden name"),
+  purpose: rules.required("Purpose", 200).pipe(z.string().min(3, "Say what the certificate is for.")),
+  phone: rules.phone,
+  fatherPhone: optionalPhone,
 });
 
 export const validateApplication = (values: ApplicationFormValues, saved: SavedFiles): FormErrors => {

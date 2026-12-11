@@ -10,6 +10,7 @@ import { getErrorMessage } from "@/lib/http";
 import { getRole } from "@/lib/session";
 import type { Application } from "@/types/api";
 import StatusBadge from "@/components/admin/StatusBadge";
+import { applicationDetails } from "@/components/application/applicationDetails";
 import StaffLayout from "@/components/staff/StaffLayout";
 import {
   ALERT_ERROR,
@@ -159,26 +160,15 @@ const ApproveApplications = () => {
               </div>
             </header>
 
-            <Group title="Personal details">
-              <Detail label="Date of birth" value={formatDate(application.dateOfBirth)} />
-              <Detail label="NIN" value={application.nin} />
-              <Detail label="Current address" value={application.currentAddress} />
+            {applicationDetails(application).map((section) => (
+              <Group key={section.title} title={section.title}>
+                {section.rows.map(([label, value]) => (
+                  <Detail key={label} label={label} value={value} />
+                ))}
+              </Group>
+            ))}
+            <Group title="Reference">
               <Detail label="Application ID" value={application._id} code />
-            </Group>
-            <Group title="Origin">
-              <Detail label="State of origin" value={application.stateOfOrigin} />
-              <Detail label="LGA" value={application.lga} />
-              <Detail label="Native town" value={application.nativeTown} />
-              <Detail label="Village" value={application.village} />
-              <Detail label="Native political ward" value={application.nativePoliticalWard} />
-              <Detail label="Native polling unit" value={application.nativePollingUnit} />
-              {application.lgaOfResident && <Detail label="LGA of residence" value={application.lgaOfResident} />}
-            </Group>
-            <Group title="Family & community">
-              <Detail label="Father's name" value={application.fatherNames} />
-              <Detail label="Mother's name" value={application.motherNames} />
-              <Detail label="Community head" value={application.communityHead} />
-              <Detail label="Community head's contact" value={application.communityHeadContact} />
             </Group>
 
             {letterUrl && (

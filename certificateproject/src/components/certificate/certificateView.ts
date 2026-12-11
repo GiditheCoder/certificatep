@@ -3,11 +3,14 @@ import type { Application, ApprovedBy, Certificate } from "@/types/api";
 /** Everything the on-screen and PDF certificate need, flattened from the API data. */
 export interface CertificateView {
   fullNames: string;
+  /** Where the holder lives: present residence, else home address. */
   currentAddress: string;
   passport: string | null;
+  /** Place of origin (older applications: native town). */
   nativeTown: string;
-  nativePollingUnit: string;
-  nativePoliticalWard: string;
+  /** Only older applications recorded these; the sentence leaves them out when null. */
+  nativePollingUnit: string | null;
+  nativePoliticalWard: string | null;
   certificateRef: string | null;
   /** Hash encoded in the QR code; the /cert-validation page checks it. */
   hash: string;
@@ -51,11 +54,11 @@ export const toCertificateView = (source: CertificateSource, fallbackHash = ""):
 
   return {
     fullNames: pick("fullNames") || "N/A",
-    currentAddress: pick("currentAddress") || "N/A",
+    currentAddress: pick("residentialAddress") || pick("homeAddress") || pick("currentAddress") || "N/A",
     passport: pick("passport") || null,
-    nativeTown: pick("nativeTown") || source.town || "N/A",
-    nativePollingUnit: pick("nativePollingUnit") || "N/A",
-    nativePoliticalWard: pick("nativePoliticalWard") || "N/A",
+    nativeTown: pick("placeOfOrigin") || pick("nativeTown") || source.town || "N/A",
+    nativePollingUnit: pick("nativePollingUnit") || null,
+    nativePoliticalWard: pick("nativePoliticalWard") || null,
     certificateRef: source.certificateRef ?? null,
     hash: source.certificateHash || source.hash || fallbackHash || source._id || "certificate",
     signingLga,

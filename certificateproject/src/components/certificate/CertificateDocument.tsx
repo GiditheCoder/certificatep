@@ -122,9 +122,14 @@ const CertificateDocument = ({ view, signatory }: CertificateDocumentProps) => {
             <p>whose photograph passport is affixed above and who resides at</p>
             <p className="font-bold underline">{view.currentAddress}</p>
             <p>
-              is a native of <strong className="underline">{view.nativeTown}</strong> within Polling Unit{" "}
-              <strong className="underline">{view.nativePollingUnit}</strong> of{" "}
-              <strong className="underline">{view.nativePoliticalWard}</strong> of
+              is a native of <strong className="underline">{view.nativeTown}</strong>
+              {view.nativePollingUnit && view.nativePoliticalWard ? (
+                <>
+                  {" "}within Polling Unit <strong className="underline">{view.nativePollingUnit}</strong> of{" "}
+                  <strong className="underline">{view.nativePoliticalWard}</strong>
+                </>
+              ) : null}{" "}
+              of
             </p>
             <p>{view.lgaName} Local Government Area of Ogun State, Nigeria.</p>
             <p className="pt-3">
