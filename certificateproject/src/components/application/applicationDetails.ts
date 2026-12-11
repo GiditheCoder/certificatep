@@ -14,19 +14,15 @@ const formatDate = (value: string | undefined) => {
     : date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 };
 
-/**
- * An application's details, grouped as on the form. Applications made before the form changed
- * used other fields (native town, polling unit, community head…); those are shown when present.
- * Empty rows are dropped.
- */
+/** An application's details, grouped as on the form. Empty rows (unused optional fields) are dropped. */
 export const applicationDetails = (app: Application): DetailSection[] => {
   const sections: DetailSection[] = [
     {
       title: "About the applicant",
       rows: [
         ["Name of applicant", app.fullNames],
-        ["Place of origin", app.placeOfOrigin ?? app.nativeTown],
-        ["Home address", app.homeAddress ?? app.currentAddress],
+        ["Place of origin", app.placeOfOrigin],
+        ["Home address", app.homeAddress],
         ["Present place of residence", app.residentialAddress],
         ["Date of birth", formatDate(app.dateOfBirth)],
         ["Place of birth", app.placeOfBirth],
@@ -35,9 +31,9 @@ export const applicationDetails = (app: Application): DetailSection[] => {
     {
       title: "Parents",
       rows: [
-        ["Name of father", app.fatherName ?? app.fatherNames],
+        ["Name of father", app.fatherName],
         ["Father's home address", app.fatherHomeAddress],
-        ["Name of mother", app.motherName ?? app.motherNames],
+        ["Name of mother", app.motherName],
         ["Mother's home address", app.motherHomeAddress],
         ["Mother's maiden name", app.motherMaidenName],
       ],
@@ -51,14 +47,10 @@ export const applicationDetails = (app: Application): DetailSection[] => {
       ],
     },
     {
-      title: "Other details",
+      title: "Community head",
       rows: [
-        ["NIN", app.nin],
-        ["Village", app.village],
-        ["Native political ward", app.nativePoliticalWard],
-        ["Native polling unit", app.nativePollingUnit],
-        ["Community head", app.communityHead],
-        ["Community head's contact", app.communityHeadContact],
+        ["Name of community head", app.communityHeadName],
+        ["Community head's phone number", app.communityHeadContact],
       ],
     },
   ];

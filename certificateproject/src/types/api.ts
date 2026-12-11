@@ -55,7 +55,7 @@ export type ApplicationStatus = "pending_payment" | "pending" | "approved" | "re
 export interface Application extends MongoDocument {
   fullNames: string;
   dateOfBirth?: ISODateString;
-  // Current form (see application/applicationForm.ts).
+  // The form's fields (see application/applicationForm.ts).
   placeOfOrigin?: string;
   homeAddress?: string;
   /** Only when different from the home address. */
@@ -69,19 +69,10 @@ export interface Application extends MongoDocument {
   purpose?: string;
   phone?: string;
   fatherPhone?: string;
-  // Older applications were made with these fields instead; still shown when present.
-  nin?: string;
-  fatherNames?: string;
-  motherNames?: string;
-  nativeTown?: string;
-  nativePollingUnit?: string;
-  nativePoliticalWard?: string;
-  village?: string;
-  communityHead?: string;
+  communityHeadName?: string;
   communityHeadContact?: string;
-  docFromCommunityHead?: string | null;
-  docFromCommunityHeadPublicId?: string | null;
-  currentAddress?: string;
+  /** URL of the letter from the community head, when one was uploaded. */
+  communityHeadDocument?: string | null;
   passport: string;
   passportPublicId?: string;
   lga: string;
@@ -111,8 +102,11 @@ export interface ApplicationInput {
   purpose: string;
   phone: string;
   fatherPhone?: string;
-  /** Only sent when a new file was picked; otherwise the stored one is kept. */
+  communityHeadName: string;
+  communityHeadContact: string;
+  /** Files are only sent when a new one was picked; otherwise the stored one is kept. */
   passport?: File | null;
+  communityHeadDocument?: File | null;
 }
 
 export type PaymentMethod = "ONLINE" | "TRANSFER";

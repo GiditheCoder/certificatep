@@ -18,16 +18,20 @@ export interface ApplicationTextFields {
   purpose: string;
   phone: string;
   fatherPhone: string;
+  communityHeadName: string;
+  communityHeadContact: string;
 }
 
 export interface ApplicationFormValues extends ApplicationTextFields {
-  /** Only a newly picked file; an already-uploaded one is in `SavedFiles`. */
+  /** Only newly picked files; already-uploaded ones are in `SavedFiles`. */
   passport: File | null;
+  communityHeadDocument: File | null;
 }
 
 /** URLs of files already stored on the backend for this application. */
 export interface SavedFiles {
   passport: string | null;
+  communityHeadDocument: string | null;
 }
 
 export type FormErrors = Partial<Record<keyof ApplicationFormValues, string>>;
@@ -49,10 +53,13 @@ export const EMPTY_FORM: ApplicationFormValues = {
   purpose: "",
   phone: "",
   fatherPhone: "",
+  communityHeadName: "",
+  communityHeadContact: "",
   passport: null,
+  communityHeadDocument: null,
 };
 
-export const NO_SAVED_FILES: SavedFiles = { passport: null };
+export const NO_SAVED_FILES: SavedFiles = { passport: null, communityHeadDocument: null };
 
 export interface FieldSpec {
   name: keyof ApplicationTextFields;
@@ -109,29 +116,41 @@ export const FORM_SECTIONS: ReadonlyArray<{ title: string; fields: readonly Fiel
   },
 ];
 
+/** Shown at the end of the form, after the passport photograph, with the letter upload. */
+export const COMMUNITY_HEAD_SECTION: { title: string; fields: readonly FieldSpec[] } = {
+  title: "Community head",
+  fields: [
+    { name: "communityHeadName", label: "Name of community head", placeholder: "Mr Ajayi Isaac", required: true },
+    { name: "communityHeadContact", label: "Community head's phone number", placeholder: "08012345678", required: true, kind: "tel" },
+  ],
+};
+
 /** Characters each field accepts while typing (others are ignored). */
 export const INPUT_FILTERS: Partial<Record<keyof ApplicationTextFields, RegExp>> = {
   phone: /^[\d+\s\-()]*$/,
   fatherPhone: /^[\d+\s\-()]*$/,
+  communityHeadContact: /^[\d+\s\-()]*$/,
 };
 
-/** Maps an application returned by the backend onto the form. Older applications used other names. */
+/** Maps an application returned by the backend onto the form. */
 export const applicationToForm = (app: Application): ApplicationFormValues => ({
   ...EMPTY_FORM,
   fullNames: app.fullNames ?? "",
-  placeOfOrigin: app.placeOfOrigin ?? app.nativeTown ?? "",
-  homeAddress: app.homeAddress ?? app.currentAddress ?? "",
+  placeOfOrigin: app.placeOfOrigin ?? "",
+  homeAddress: app.homeAddress ?? "",
   residentialAddress: app.residentialAddress ?? "",
   dateOfBirth: app.dateOfBirth ? app.dateOfBirth.slice(0, 10) : "",
   placeOfBirth: app.placeOfBirth ?? "",
-  fatherName: app.fatherName ?? app.fatherNames ?? "",
+  fatherName: app.fatherName ?? "",
   fatherHomeAddress: app.fatherHomeAddress ?? "",
-  motherName: app.motherName ?? app.motherNames ?? "",
+  motherName: app.motherName ?? "",
   motherHomeAddress: app.motherHomeAddress ?? "",
   motherMaidenName: app.motherMaidenName ?? "",
   purpose: app.purpose ?? "",
   phone: app.phone ?? "",
   fatherPhone: app.fatherPhone ?? "",
+  communityHeadName: app.communityHeadName ?? "",
+  communityHeadContact: app.communityHeadContact ?? "",
 });
 
 /** What is sent to the backend: text trimmed, phones in the local 080… form, empty optionals left out. */
@@ -153,7 +172,10 @@ export const toApplicationInput = (values: ApplicationFormValues): ApplicationIn
     purpose: text(values.purpose),
     phone: rules.toLocalPhone(values.phone.trim()),
     fatherPhone: values.fatherPhone.trim() ? rules.toLocalPhone(values.fatherPhone.trim()) : undefined,
+    communityHeadName: text(values.communityHeadName),
+    communityHeadContact: rules.toLocalPhone(values.communityHeadContact.trim()),
     passport: values.passport,
+    communityHeadDocument: values.communityHeadDocument,
   };
 };
 
@@ -198,6 +220,8 @@ const textSchema = z.object({
   purpose: rules.required("Purpose", 200).pipe(z.string().min(3, "Say what the certificate is for.")),
   phone: rules.phone,
   fatherPhone: optionalPhone,
+  communityHeadName: rules.fullName("Name of community head"),
+  communityHeadContact: rules.phone,
 });
 
 export const validateApplication = (values: ApplicationFormValues, saved: SavedFiles): FormErrors => {

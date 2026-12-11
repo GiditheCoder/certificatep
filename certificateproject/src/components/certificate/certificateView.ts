@@ -4,13 +4,9 @@ import type { Application, ApprovedBy, Certificate } from "@/types/api";
 export interface CertificateView {
   fullNames: string;
   /** Where the holder lives: present residence, else home address. */
-  currentAddress: string;
+  residence: string;
   passport: string | null;
-  /** Place of origin (older applications: native town). */
-  nativeTown: string;
-  /** Only older applications recorded these; the sentence leaves them out when null. */
-  nativePollingUnit: string | null;
-  nativePoliticalWard: string | null;
+  placeOfOrigin: string;
   certificateRef: string | null;
   /** Hash encoded in the QR code; the /cert-validation page checks it. */
   hash: string;
@@ -30,7 +26,6 @@ export type CertificateSource = Partial<Omit<Certificate, "application">> &
     application?: Partial<Application> & { approvedBy?: ApprovedBy };
     approvedBy?: ApprovedBy;
     hash?: string;
-    town?: string;
   };
 
 export const CERTIFICATE_DATE = "8th day of October, 2026";
@@ -54,11 +49,9 @@ export const toCertificateView = (source: CertificateSource, fallbackHash = ""):
 
   return {
     fullNames: pick("fullNames") || "N/A",
-    currentAddress: pick("residentialAddress") || pick("homeAddress") || pick("currentAddress") || "N/A",
+    residence: pick("residentialAddress") || pick("homeAddress") || "N/A",
     passport: pick("passport") || null,
-    nativeTown: pick("placeOfOrigin") || pick("nativeTown") || source.town || "N/A",
-    nativePollingUnit: pick("nativePollingUnit") || null,
-    nativePoliticalWard: pick("nativePoliticalWard") || null,
+    placeOfOrigin: pick("placeOfOrigin") || "N/A",
     certificateRef: source.certificateRef ?? null,
     hash: source.certificateHash || source.hash || fallbackHash || source._id || "certificate",
     signingLga,
