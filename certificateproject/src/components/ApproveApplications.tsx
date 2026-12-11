@@ -121,7 +121,7 @@ const ApproveApplications = () => {
     if (await submitReview(false, trimmed)) setRejecting(false);
   };
 
-  const letterUrl = fileUrl(application?.docFromCommunityHead ?? undefined);
+  const letterUrl = fileUrl(application?.communityHeadDocument ?? undefined);
 
   return (
     <StaffLayout

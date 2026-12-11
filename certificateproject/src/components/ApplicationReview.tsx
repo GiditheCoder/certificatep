@@ -110,9 +110,9 @@ const ApplicationReview = () => {
             <div className="min-w-0">
               <p className="text-sm text-gray-500">Passport photograph</p>
               <p className="truncate font-semibold text-gray-900">{application.fullNames}</p>
-              {application.docFromCommunityHead && (
+              {application.communityHeadDocument && (
                 <a
-                  href={application.docFromCommunityHead}
+                  href={application.communityHeadDocument}
                   target="_blank"
                   rel="noreferrer"
                   className="mt-2 flex items-center gap-1 text-xs font-medium text-green-700 underline"

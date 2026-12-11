@@ -69,10 +69,10 @@ export interface Application extends MongoDocument {
   purpose?: string;
   phone?: string;
   fatherPhone?: string;
-  communityHead?: string;
+  communityHeadName?: string;
   communityHeadContact?: string;
   /** URL of the letter from the community head, when one was uploaded. */
-  docFromCommunityHead?: string | null;
+  communityHeadDocument?: string | null;
   passport: string;
   passportPublicId?: string;
   lga: string;
@@ -102,11 +102,11 @@ export interface ApplicationInput {
   purpose: string;
   phone: string;
   fatherPhone?: string;
-  communityHead: string;
+  communityHeadName: string;
   communityHeadContact: string;
   /** Files are only sent when a new one was picked; otherwise the stored one is kept. */
   passport?: File | null;
-  docFromCommunityHead?: File | null;
+  communityHeadDocument?: File | null;
 }
 
 export type PaymentMethod = "ONLINE" | "TRANSFER";

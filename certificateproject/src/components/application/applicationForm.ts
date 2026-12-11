@@ -18,20 +18,20 @@ export interface ApplicationTextFields {
   purpose: string;
   phone: string;
   fatherPhone: string;
-  communityHead: string;
+  communityHeadName: string;
   communityHeadContact: string;
 }
 
 export interface ApplicationFormValues extends ApplicationTextFields {
   /** Only newly picked files; already-uploaded ones are in `SavedFiles`. */
   passport: File | null;
-  docFromCommunityHead: File | null;
+  communityHeadDocument: File | null;
 }
 
 /** URLs of files already stored on the backend for this application. */
 export interface SavedFiles {
   passport: string | null;
-  docFromCommunityHead: string | null;
+  communityHeadDocument: string | null;
 }
 
 export type FormErrors = Partial<Record<keyof ApplicationFormValues, string>>;
@@ -53,13 +53,13 @@ export const EMPTY_FORM: ApplicationFormValues = {
   purpose: "",
   phone: "",
   fatherPhone: "",
-  communityHead: "",
+  communityHeadName: "",
   communityHeadContact: "",
   passport: null,
-  docFromCommunityHead: null,
+  communityHeadDocument: null,
 };
 
-export const NO_SAVED_FILES: SavedFiles = { passport: null, docFromCommunityHead: null };
+export const NO_SAVED_FILES: SavedFiles = { passport: null, communityHeadDocument: null };
 
 export interface FieldSpec {
   name: keyof ApplicationTextFields;
@@ -120,7 +120,7 @@ export const FORM_SECTIONS: ReadonlyArray<{ title: string; fields: readonly Fiel
 export const COMMUNITY_HEAD_SECTION: { title: string; fields: readonly FieldSpec[] } = {
   title: "Community head",
   fields: [
-    { name: "communityHead", label: "Name of community head", placeholder: "Mr Ajayi Isaac", required: true },
+    { name: "communityHeadName", label: "Name of community head", placeholder: "Mr Ajayi Isaac", required: true },
     { name: "communityHeadContact", label: "Community head's phone number", placeholder: "08012345678", required: true, kind: "tel" },
   ],
 };
@@ -149,7 +149,7 @@ export const applicationToForm = (app: Application): ApplicationFormValues => ({
   purpose: app.purpose ?? "",
   phone: app.phone ?? "",
   fatherPhone: app.fatherPhone ?? "",
-  communityHead: app.communityHead ?? "",
+  communityHeadName: app.communityHeadName ?? "",
   communityHeadContact: app.communityHeadContact ?? "",
 });
 
@@ -172,10 +172,10 @@ export const toApplicationInput = (values: ApplicationFormValues): ApplicationIn
     purpose: text(values.purpose),
     phone: rules.toLocalPhone(values.phone.trim()),
     fatherPhone: values.fatherPhone.trim() ? rules.toLocalPhone(values.fatherPhone.trim()) : undefined,
-    communityHead: text(values.communityHead),
+    communityHeadName: text(values.communityHeadName),
     communityHeadContact: rules.toLocalPhone(values.communityHeadContact.trim()),
     passport: values.passport,
-    docFromCommunityHead: values.docFromCommunityHead,
+    communityHeadDocument: values.communityHeadDocument,
   };
 };
 
@@ -220,7 +220,7 @@ const textSchema = z.object({
   purpose: rules.required("Purpose", 200).pipe(z.string().min(3, "Say what the certificate is for.")),
   phone: rules.phone,
   fatherPhone: optionalPhone,
-  communityHead: rules.fullName("Name of community head"),
+  communityHeadName: rules.fullName("Name of community head"),
   communityHeadContact: rules.phone,
 });
 

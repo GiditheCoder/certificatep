@@ -41,6 +41,9 @@ const inputClass = (hasError: boolean) => fieldClass(hasError);
 const FILE_INPUT_CLASS =
   "block w-full cursor-pointer rounded-xl border border-dashed bg-gray-50/60 p-2 text-sm text-gray-600 transition hover:border-green-400 hover:bg-green-50/40 focus:outline-none focus:ring-4 focus:ring-green-500/10 file:mr-4 file:rounded-lg file:border-0 file:bg-green-600 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-green-700";
 
+/** File types the backend accepts for the community head's letter. */
+const LETTER_TYPES = ["image/jpeg", "image/png", "application/pdf"];
+
 const FieldError = ({ id, message }: { id: string; message?: string }) =>
   message ? (
     <p id={id} className="text-xs text-red-600 mt-1">
@@ -134,7 +137,7 @@ const Application = () => {
         savedSnapshot.current = snapshotOf(formValues);
         setApplicationId(app._id);
         setValues(formValues);
-        setSavedFiles({ passport: app.passport || null, docFromCommunityHead: app.docFromCommunityHead || null });
+        setSavedFiles({ passport: app.passport || null, communityHeadDocument: app.communityHeadDocument || null });
         setRejectionReason(app.status === "rejected" ? (app.rejectionReason ?? "") : null);
         setInReview(app.status === "pending");
 
@@ -196,16 +199,21 @@ const Application = () => {
     const input = event.target;
     const file = input.files?.[0];
     if (!file) return;
-    if (file.size > MAX_FILE_BYTES) {
-      setErrors((previous) => ({ ...previous, docFromCommunityHead: "File too large. Max size is 3MB." }));
+    if (!LETTER_TYPES.includes(file.type)) {
+      setErrors((previous) => ({ ...previous, communityHeadDocument: "Choose a JPG, PNG or PDF file." }));
       input.value = "";
       return;
     }
-    setField("docFromCommunityHead", file);
+    if (file.size > MAX_FILE_BYTES) {
+      setErrors((previous) => ({ ...previous, communityHeadDocument: "File too large. Max size is 3MB." }));
+      input.value = "";
+      return;
+    }
+    setField("communityHeadDocument", file);
   };
 
   const removeLetter = () => {
-    setField("docFromCommunityHead", null);
+    setField("communityHeadDocument", null);
     if (letterInput.current) letterInput.current.value = "";
   };
 
@@ -421,24 +429,24 @@ const Application = () => {
             {renderSection(COMMUNITY_HEAD_SECTION)}
 
             <div>
-              <label htmlFor="docFromCommunityHead" className={LABEL}>
+              <label htmlFor="communityHeadDocument" className={LABEL}>
                 Letter from the community head <span className="text-xs font-normal text-gray-400">(optional)</span>
               </label>
               <input
-                id="docFromCommunityHead"
+                id="communityHeadDocument"
                 ref={letterInput}
                 type="file"
-                accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
                 onChange={handleLetterChange}
-                aria-invalid={Boolean(errors.docFromCommunityHead) || undefined}
-                aria-describedby={describedBy("docFromCommunityHead")}
-                className={`${FILE_INPUT_CLASS} ${errors.docFromCommunityHead ? "border-red-600" : "border-gray-300"}`}
+                aria-invalid={Boolean(errors.communityHeadDocument) || undefined}
+                aria-describedby={describedBy("communityHeadDocument")}
+                className={`${FILE_INPUT_CLASS} ${errors.communityHeadDocument ? "border-red-600" : "border-gray-300"}`}
               />
-              <FieldError id="docFromCommunityHead-error" message={errors.docFromCommunityHead} />
-              {values.docFromCommunityHead ? (
+              <FieldError id="communityHeadDocument-error" message={errors.communityHeadDocument} />
+              {values.communityHeadDocument ? (
                 <div className="mt-3 inline-flex max-w-full items-center gap-2 rounded-lg border bg-gray-50 p-2">
                   <FileText className="h-5 w-5 shrink-0 text-gray-600" aria-hidden="true" />
-                  <span className="truncate text-xs font-medium text-green-700">{values.docFromCommunityHead.name}</span>
+                  <span className="truncate text-xs font-medium text-green-700">{values.communityHeadDocument.name}</span>
                   <button
                     type="button"
                     onClick={removeLetter}
@@ -449,17 +457,17 @@ const Application = () => {
                   </button>
                 </div>
               ) : (
-                savedFiles.docFromCommunityHead && (
+                savedFiles.communityHeadDocument && (
                   <p className="mt-2 text-xs text-gray-600">
                     Saved letter:{" "}
-                    <a href={savedFiles.docFromCommunityHead} target="_blank" rel="noreferrer" className="font-medium text-green-700 underline">
+                    <a href={savedFiles.communityHeadDocument} target="_blank" rel="noreferrer" className="font-medium text-green-700 underline">
                       view
                     </a>{" "}
                     (choose a new file to replace it)
                   </p>
                 )
               )}
-              <p className="mt-1 text-xs font-medium text-gray-500">PDF, image or Word document, up to 3MB.</p>
+              <p className="mt-1 text-xs font-medium text-gray-500">JPG, PNG or PDF, up to 3MB.</p>
             </div>
 
             {resubmitting && (

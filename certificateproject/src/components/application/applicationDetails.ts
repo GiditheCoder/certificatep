@@ -49,7 +49,7 @@ export const applicationDetails = (app: Application): DetailSection[] => {
     {
       title: "Community head",
       rows: [
-        ["Name of community head", app.communityHead],
+        ["Name of community head", app.communityHeadName],
         ["Community head's phone number", app.communityHeadContact],
       ],
     },
