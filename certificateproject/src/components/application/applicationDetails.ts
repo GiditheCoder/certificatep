@@ -26,6 +26,7 @@ export const applicationDetails = (app: Application): DetailSection[] => {
         ["Present place of residence", app.residentialAddress],
         ["Date of birth", formatDate(app.dateOfBirth)],
         ["Place of birth", app.placeOfBirth],
+        ["Telephone number", app.phone],
       ],
     },
     {
@@ -33,18 +34,15 @@ export const applicationDetails = (app: Application): DetailSection[] => {
       rows: [
         ["Name of father", app.fatherName],
         ["Father's home address", app.fatherHomeAddress],
+        ["Father's phone number", app.fatherPhone],
         ["Name of mother", app.motherName],
         ["Mother's home address", app.motherHomeAddress],
         ["Mother's maiden name", app.motherMaidenName],
       ],
     },
     {
-      title: "Contact and purpose",
-      rows: [
-        ["Purpose", app.purpose],
-        ["Telephone number", app.phone],
-        ["Father's phone number", app.fatherPhone],
-      ],
+      title: "Purpose",
+      rows: [["Purpose", app.purpose]],
     },
     {
       title: "Community head",
