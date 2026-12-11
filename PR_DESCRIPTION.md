@@ -14,7 +14,8 @@
 
 ## Payment result page (`/successful`)
 - Reads Flutterwave's `?status=`: cancelled and failed payments now say so instead of showing success.
-- For a successful status, polls `GET /transaction/:id` every 3 s (up to 90 s) until the backend has recorded the payment, because the webhook can arrive after the redirect.
+- For a successful status, polls `GET /transaction/:id` until the backend gives a final status, because the webhook can arrive after the redirect: every 3 s for 90 s, then every 10 s, like the bank-transfer page. After 90 s it also offers a "Go to dashboard" button.
+- Once the payment is confirmed, it shows "Payment successful" for 3 s and then goes to the dashboard by itself.
 - The application or certificate being paid for is saved in the browser before leaving for Flutterwave, so the page knows what to check.
 - Old links that return to `/application?status=…` are forwarded to `/successful`.
 

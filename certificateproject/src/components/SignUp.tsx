@@ -64,7 +64,8 @@ const SignUp = () => {
       await signup.mutateAsync({
         ...values,
         firstName: values.firstName.trim(),
-        middleName: values.middleName.trim(),
+        // Optional: left out when empty, as the backend rejects an empty middle name.
+        middleName: values.middleName.trim() || undefined,
         lastName: values.lastName.trim(),
         email,
         phone: rules.toLocalPhone(values.phone),
