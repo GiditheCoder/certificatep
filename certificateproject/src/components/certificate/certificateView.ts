@@ -67,11 +67,23 @@ export const resolveImageSource = (source: string | null | undefined): string | 
   return `${window.location.origin}/${source.replace(/^\/+/, "")}`;
 };
 
-/** The URL encoded in the certificate's QR code. */
-export const createValidationUrl = (hash: string, approvedBy: ApprovedBy | null) => {
-  const params = new URLSearchParams({ hash });
-  if (approvedBy?.firstName) params.set("approvedByFirstName", approvedBy.firstName);
-  if (approvedBy?.lastName) params.set("approvedByLastName", approvedBy.lastName);
-  if (approvedBy?.lga) params.set("approvedByLga", approvedBy.lga);
+/**
+ * The URL encoded in the certificate's QR code: only the holder's name and the certificate number.
+ * The /cert-validation page reads them from the link without calling the API, so scanning shows
+ * who the certificate belongs to but not its details (those are what verification is paid for).
+ */
+export const createValidationUrl = (fullNames: string, certificateRef: string | null) => {
+  const params = new URLSearchParams({ name: fullNames });
+  if (certificateRef) params.set("certificateNumber", certificateRef);
   return `${window.location.origin}/cert-validation?${params.toString()}`;
 };
+
+// Previously the QR code carried the certificate hash and the approver's details, and the
+// /cert-validation page checked the hash with the API:
+// export const createValidationUrl = (hash: string, approvedBy: ApprovedBy | null) => {
+//   const params = new URLSearchParams({ hash });
+//   if (approvedBy?.firstName) params.set("approvedByFirstName", approvedBy.firstName);
+//   if (approvedBy?.lastName) params.set("approvedByLastName", approvedBy.lastName);
+//   if (approvedBy?.lga) params.set("approvedByLga", approvedBy.lga);
+//   return `${window.location.origin}/cert-validation?${params.toString()}`;
+// };

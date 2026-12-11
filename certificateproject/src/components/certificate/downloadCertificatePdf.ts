@@ -28,7 +28,7 @@ export const downloadCertificatePdf = async (view: CertificateView, signatory: S
     import("./CertificatePdf"),
   ]);
 
-  const qrCode = await QRCode.toDataURL(createValidationUrl(view.hash, view.approvedBy), { margin: 1, width: 256 });
+  const qrCode = await QRCode.toDataURL(createValidationUrl(view.fullNames, view.certificateRef), { margin: 1, width: 256 });
   // react-pdf types its argument as <Document> itself; the template renders one.
   const element = createElement(CertificatePdf, { view, signatory, qrCode }) as unknown as Parameters<typeof pdf>[0];
   const blob = await pdf(element).toBlob();

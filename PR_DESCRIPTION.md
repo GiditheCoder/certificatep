@@ -18,6 +18,11 @@
 - The application or certificate being paid for is saved in the browser before leaving for Flutterwave, so the page knows what to check.
 - Old links that return to `/application?status=…` are forwarded to `/successful`.
 
+## Certificate QR code
+- The QR code now carries only the holder's name and the certificate number: `/cert-validation?name=…&certificateNumber=…`.
+- Scanning it opens a public page that says "Congratulations! This certificate belongs to {name}, with certificate number {number}", read from the link with no API call. The full details stay behind the paid verification, which the page links to.
+- The old check-by-hash view is kept, commented out, in `CertValidation.tsx`.
+
 ## Sign in
 - "Sign in" on the landing page goes straight to the applicant login. The applicant/official chooser is gone, and `/role` redirects to `/login`.
 - Staff sign in at `/official`, which is shared with them directly.
