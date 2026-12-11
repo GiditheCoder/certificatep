@@ -120,8 +120,8 @@ export const FORM_SECTIONS: ReadonlyArray<{ title: string; fields: readonly Fiel
 export const COMMUNITY_HEAD_SECTION: { title: string; fields: readonly FieldSpec[] } = {
   title: "Community head",
   fields: [
-    { name: "communityHeadName", label: "Name of community head", placeholder: "Mr Ajayi Isaac", required: true },
-    { name: "communityHeadContact", label: "Community head's phone number", placeholder: "08012345678", required: true, kind: "tel" },
+    { name: "communityHeadName", label: "Name of community head", placeholder: "Mr Ajayi Isaac" },
+    { name: "communityHeadContact", label: "Community head's phone number", placeholder: "08012345678", kind: "tel" },
   ],
 };
 
@@ -172,8 +172,8 @@ export const toApplicationInput = (values: ApplicationFormValues): ApplicationIn
     purpose: text(values.purpose),
     phone: rules.toLocalPhone(values.phone.trim()),
     fatherPhone: values.fatherPhone.trim() ? rules.toLocalPhone(values.fatherPhone.trim()) : undefined,
-    communityHeadName: text(values.communityHeadName),
-    communityHeadContact: rules.toLocalPhone(values.communityHeadContact.trim()),
+    communityHeadName: optional(values.communityHeadName),
+    communityHeadContact: values.communityHeadContact.trim() ? rules.toLocalPhone(values.communityHeadContact.trim()) : undefined,
     passport: values.passport,
     communityHeadDocument: values.communityHeadDocument,
   };
@@ -220,8 +220,14 @@ const textSchema = z.object({
   purpose: rules.required("Purpose", 200).pipe(z.string().min(3, "Say what the certificate is for.")),
   phone: rules.phone,
   fatherPhone: optionalPhone,
-  communityHeadName: rules.fullName("Name of community head"),
-  communityHeadContact: rules.phone,
+  communityHeadName: z
+    .string()
+    .trim()
+    .refine(
+      (value) => value === "" || rules.fullName("Name of community head").safeParse(value).success,
+      "Enter the community head's full name, or leave it empty."
+    ),
+  communityHeadContact: optionalPhone,
 });
 
 export const validateApplication = (values: ApplicationFormValues, saved: SavedFiles): FormErrors => {

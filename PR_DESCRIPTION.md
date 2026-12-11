@@ -5,7 +5,7 @@
   - About you: name, place of origin, home address (within the LG), present residence (if different), date and place of birth.
   - Parents: father's name and home address; mother's name, home address (if different) and maiden name.
   - Contact and purpose: purpose of the certificate, telephone number, father's phone number (optional).
-  - Community head, at the end after the passport photo: name and phone number (required) and their letter (optional; JPG, PNG or PDF, up to 3 MB).
+  - Community head, at the end after the passport photo: name, phone number and letter, all optional (the letter is JPG, PNG or PDF, up to 3 MB).
 - Fields are sent with the names in the Postman collection (`placeOfOrigin`, `homeAddress`, `residentialAddress`, `placeOfBirth`, `fatherName`, `fatherHomeAddress`, `motherName`, `motherHomeAddress`, `motherMaidenName`, `purpose`, `phone`, `fatherPhone`), plus the community head fields the backend added: `communityHeadName`, `communityHeadContact` and the `communityHeadDocument` file.
 - NIN, village, ward and polling unit are removed.
 - The database was cleared for this change, so every page reads only the new fields. The applicant's and staff pages also show the community head and link the letter.
