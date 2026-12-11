@@ -1,11 +1,12 @@
 # New application form, payment result checks, applicant-only sign in, drawn signatures
 
 ## Application form
-- The form now asks for the LGA's list, in three sections:
-  - About you: name, place of origin, home address (within the LG), present residence (if different), date and place of birth.
-  - Parents: father's name and home address; mother's name, home address (if different) and maiden name.
-  - Contact and purpose: purpose of the certificate, telephone number, father's phone number (optional).
-  - Community head, at the end after the passport photo: name, phone number and letter, all optional (the letter is JPG, PNG or PDF, up to 3 MB).
+- The form now asks for the LGA's list, in four sections, in this order:
+  - About you: name, place of origin, home address (within the LG), present residence (if different), date and place of birth, telephone number, passport photograph.
+  - Parents: father's name, home address and phone number (optional); mother's name, home address (if different) and maiden name.
+  - Purpose: what the certificate is for.
+  - Community head, last: name, phone number and letter, all optional (the letter is JPG, PNG or PDF, up to 3 MB).
+- The applicant's and staff pages show the details in the same sections.
 - Fields are sent with the names in the Postman collection (`placeOfOrigin`, `homeAddress`, `residentialAddress`, `placeOfBirth`, `fatherName`, `fatherHomeAddress`, `motherName`, `motherHomeAddress`, `motherMaidenName`, `purpose`, `phone`, `fatherPhone`), plus the community head fields the backend added: `communityHeadName`, `communityHeadContact` and the `communityHeadDocument` file.
 - NIN, village, ward and polling unit are removed.
 - The database was cleared for this change, so every page reads only the new fields. The applicant's and staff pages also show the community head and link the letter.
@@ -16,6 +17,11 @@
 - For a successful status, polls `GET /transaction/:id` every 3 s (up to 90 s) until the backend has recorded the payment, because the webhook can arrive after the redirect.
 - The application or certificate being paid for is saved in the browser before leaving for Flutterwave, so the page knows what to check.
 - Old links that return to `/application?status=…` are forwarded to `/successful`.
+
+## Certificate QR code
+- The QR code now carries only the holder's name and the certificate number: `/cert-validation?name=…&certificateNumber=…`.
+- Scanning it opens a public page that says "Congratulations! This certificate belongs to {name}, with certificate number {number}", read from the link with no API call. The full details stay behind the paid verification, which the page links to.
+- The old check-by-hash view is kept, commented out, in `CertValidation.tsx`.
 
 ## Sign in
 - "Sign in" on the landing page goes straight to the applicant login. The applicant/official chooser is gone, and `/role` redirects to `/login`.

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { AlertCircle, FileText, Loader2, X } from "lucide-react";
@@ -217,7 +217,9 @@ const Application = () => {
     if (letterInput.current) letterInput.current.value = "";
   };
 
-  const renderSection = (section: { title: string; fields: readonly FieldSpec[] }) => (
+  const describedBy = (name: keyof ApplicationFormValues) => (errors[name] ? `${name}-error` : undefined);
+
+  const renderSection = (section: { title: string; fields: readonly FieldSpec[] }, extra?: ReactNode) => (
     <fieldset key={section.title} className="space-y-5">
       <legend className="mb-1 text-sm font-semibold uppercase tracking-wide text-gray-500">{section.title}</legend>
       {section.fields.map((field) => {
@@ -267,7 +269,57 @@ const Application = () => {
           </div>
         );
       })}
+      {extra}
     </fieldset>
+  );
+
+  /** The passport photograph, the last field of "About you". */
+  const passportField = (
+    <div>
+      <label htmlFor="passport" className={LABEL}>
+        Passport Photograph <span className="text-red-500">*</span>{" "}
+        {face.status === "ready" && <span className="text-green-600 text-xs">(Headshot check on)</span>}
+      </label>
+      <input
+        id="passport"
+        ref={passportInput}
+        type="file"
+        accept="image/*"
+        onChange={handlePassportChange}
+        disabled={face.checking}
+        aria-invalid={Boolean(errors.passport) || undefined}
+        aria-describedby={describedBy("passport")}
+        className={`${FILE_INPUT_CLASS} ${face.checking ? "opacity-50 cursor-not-allowed" : ""} ${
+          errors.passport ? "border-red-600" : "border-gray-300"
+        }`}
+      />
+      <FieldError id="passport-error" message={errors.passport} />
+
+      {face.checking && (
+        <p className="mt-2 flex items-center gap-2 text-sm text-gray-600" role="status">
+          <Loader2 className="h-4 w-4 animate-spin text-green-600" aria-hidden="true" />
+          Checking your photo...
+        </p>
+      )}
+
+      {passportPreview && (
+        <div className="relative inline-block mt-3">
+          <img src={passportPreview} alt="Passport preview" className="w-24 h-24 object-cover rounded-lg border" />
+          <button
+            type="button"
+            onClick={removePassport}
+            aria-label="Remove passport photo"
+            className="absolute -top-2 -right-2 bg-white rounded-full p-1 shadow hover:bg-gray-100"
+          >
+            <X className="w-3 h-3" />
+          </button>
+        </div>
+      )}
+
+      <p className="text-xs text-gray-500 font-medium mt-1">
+        Maximum file size: 3MB. A passport-style headshot: just your head and shoulders, facing the camera.
+      </p>
+    </div>
   );
 
   const handleSubmit = async (event: FormEvent) => {
@@ -314,7 +366,6 @@ const Application = () => {
     }
   };
 
-  const describedBy = (name: keyof ApplicationFormValues) => (errors[name] ? `${name}-error` : undefined);
 
   return (
     <StaffLayout
@@ -378,53 +429,7 @@ const Application = () => {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-            {FORM_SECTIONS.map(renderSection)}
-
-            <div>
-              <label htmlFor="passport" className={LABEL}>
-                Passport Photograph <span className="text-red-500">*</span>{" "}
-                {face.status === "ready" && <span className="text-green-600 text-xs">(Headshot check on)</span>}
-              </label>
-              <input
-                id="passport"
-                ref={passportInput}
-                type="file"
-                accept="image/*"
-                onChange={handlePassportChange}
-                disabled={face.checking}
-                aria-invalid={Boolean(errors.passport) || undefined}
-                aria-describedby={describedBy("passport")}
-                className={`${FILE_INPUT_CLASS} ${face.checking ? "opacity-50 cursor-not-allowed" : ""} ${
-                  errors.passport ? "border-red-600" : "border-gray-300"
-                }`}
-              />
-              <FieldError id="passport-error" message={errors.passport} />
-
-              {face.checking && (
-                <p className="mt-2 flex items-center gap-2 text-sm text-gray-600" role="status">
-                  <Loader2 className="h-4 w-4 animate-spin text-green-600" aria-hidden="true" />
-                  Checking your photo...
-                </p>
-              )}
-
-              {passportPreview && (
-                <div className="relative inline-block mt-3">
-                  <img src={passportPreview} alt="Passport preview" className="w-24 h-24 object-cover rounded-lg border" />
-                  <button
-                    type="button"
-                    onClick={removePassport}
-                    aria-label="Remove passport photo"
-                    className="absolute -top-2 -right-2 bg-white rounded-full p-1 shadow hover:bg-gray-100"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </div>
-              )}
-
-              <p className="text-xs text-gray-500 font-medium mt-1">
-                Maximum file size: 3MB. A passport-style headshot: just your head and shoulders, facing the camera.
-              </p>
-            </div>
+            {FORM_SECTIONS.map((section, index) => renderSection(section, index === 0 ? passportField : undefined))}
 
             {renderSection(COMMUNITY_HEAD_SECTION)}
 

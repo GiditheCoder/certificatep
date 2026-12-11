@@ -89,6 +89,7 @@ export const FORM_SECTIONS: ReadonlyArray<{ title: string; fields: readonly Fiel
       },
       { name: "dateOfBirth", label: "Date of birth", required: true, kind: "date" },
       { name: "placeOfBirth", label: "Place of birth", placeholder: "e.g. Obada", required: true },
+      { name: "phone", label: "Telephone number", placeholder: "08012345678", required: true, kind: "tel", autoComplete: "tel" },
     ],
   },
   {
@@ -96,6 +97,7 @@ export const FORM_SECTIONS: ReadonlyArray<{ title: string; fields: readonly Fiel
     fields: [
       { name: "fatherName", label: "Name of father", placeholder: "Okoro Doe", required: true },
       { name: "fatherHomeAddress", label: "Father's home address (within the local government)", placeholder: "No 8, Akoko Road, Owode", required: true },
+      { name: "fatherPhone", label: "Father's phone number", placeholder: "08012345678", kind: "tel" },
       { name: "motherName", label: "Name of mother", placeholder: "Martha Doe", required: true },
       {
         name: "motherHomeAddress",
@@ -107,16 +109,14 @@ export const FORM_SECTIONS: ReadonlyArray<{ title: string; fields: readonly Fiel
     ],
   },
   {
-    title: "Contact and purpose",
+    title: "Purpose",
     fields: [
       { name: "purpose", label: "Purpose for which the identification is required", placeholder: "e.g. School admission", required: true },
-      { name: "phone", label: "Telephone number", placeholder: "08012345678", required: true, kind: "tel", autoComplete: "tel" },
-      { name: "fatherPhone", label: "Father's phone number", placeholder: "08012345678", kind: "tel" },
     ],
   },
 ];
 
-/** Shown at the end of the form, after the passport photograph, with the letter upload. */
+/** The last section of the form, with the letter upload. The passport photograph ends "About you". */
 export const COMMUNITY_HEAD_SECTION: { title: string; fields: readonly FieldSpec[] } = {
   title: "Community head",
   fields: [
