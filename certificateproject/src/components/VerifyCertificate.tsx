@@ -1,13 +1,9 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { Download, Loader2, ShieldCheck } from "lucide-react";
 import StateLogo from "@/images/owode.jpeg";
-import {
-  useNullifyVerification,
-  useVerifyCertificateCode,
-  useVerifyCertificateHash,
-} from "@/api/certificates";
+import { useNullifyVerification, useVerifyCertificateCode } from "@/api/certificates";
 import { useSignatory } from "@/api/signatory";
 import { getErrorMessage } from "@/lib/http";
 import CertificateShell from "./certificate/CertificateShell";
@@ -16,26 +12,25 @@ import { downloadCertificatePdf } from "./certificate/downloadCertificatePdf";
 import { toCertificateView } from "./certificate/certificateView";
 
 /**
- * Public certificate verification, by one-time code (typed in) or by the hash
- * from a QR code (?hash=...). A code is used up once it has been checked.
+ * Public certificate verification by one-time code. A code is used up once it
+ * has been checked. QR links (?hash=...) are answered by the QR check page.
  */
 const VerifyCertificate = () => {
+  const { search } = useLocation();
+  return new URLSearchParams(search).has("hash") ? <Navigate to={`/cert-validation${search}`} replace /> : <CodeCheck />;
+};
+
+const CodeCheck = () => {
   const navigate = useNavigate();
-  const hash = useSearchParams()[0].get("hash") ?? undefined;
   const [code, setCode] = useState("");
   const [downloading, setDownloading] = useState(false);
 
-  const byHash = useVerifyCertificateHash(hash);
   const byCode = useVerifyCertificateCode();
   const { mutate: nullify } = useNullifyVerification();
 
-  const certificate = byCode.data ?? byHash.data;
+  const certificate = byCode.data;
   const view = useMemo(() => (certificate ? toCertificateView(certificate) : null), [certificate]);
   const { data: signatory, isError: signatoryFailed } = useSignatory(view?.signingLga ?? undefined);
-
-  useEffect(() => {
-    if (byHash.isError) toast.error(getErrorMessage(byHash.error, "Certificate verification failed."));
-  }, [byHash.isError, byHash.error]);
 
   // A typed-in code is single-use: release it once the certificate is shown.
   const verifiedRef = byCode.data?.certificateRef;
@@ -71,15 +66,6 @@ const VerifyCertificate = () => {
       setDownloading(false);
     }
   };
-
-  if (byHash.isLoading) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-screen bg-gray-100 text-gray-700 px-4 text-center" role="status">
-        <div className="w-16 h-16 border-4 border-green-500 border-t-transparent rounded-full animate-spin mb-4" />
-        <p className="text-lg font-semibold">Verifying certificate...</p>
-      </div>
-    );
-  }
 
   if (view) {
     return (
@@ -150,11 +136,6 @@ const VerifyCertificate = () => {
               Verify Certificate
             </h1>
             <p className="mt-2 text-sm text-[#55705c]">Enter the certificate verification code to check its authenticity.</p>
-            {byHash.isError && (
-              <p className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
-                The certificate from this link could not be verified. You can enter a verification code instead.
-              </p>
-            )}
 
             <div className="mt-6 text-left">
               <label htmlFor="verification-code" className="sr-only">

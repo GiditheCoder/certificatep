@@ -185,6 +185,11 @@ export interface VerifiedCertificate extends Omit<Certificate, "application"> {
   approvedBy?: ApprovedBy;
 }
 
+/** Public QR check: the backend only says whether the hash belongs to a valid certificate. */
+export interface HashCheck {
+  certificateValid: boolean;
+}
+
 // ---------------------------------------------------------------- settings
 
 export interface FeeRule {

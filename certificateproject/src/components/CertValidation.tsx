@@ -7,20 +7,21 @@ import { getErrorMessage } from "@/lib/http";
 const CertValidation = () => {
   const [searchParams] = useSearchParams();
   const hash = searchParams.get("hash") ?? undefined;
-  const { data: certificate, error, isLoading } = useVerifyCertificateHash(hash);
+  const { data: check, error, isLoading } = useVerifyCertificateHash(hash);
 
-  const status = !hash || error ? "error" : isLoading || !certificate ? "loading" : "success";
-  const message = !hash ? "No certificate hash was provided." : getErrorMessage(error, "This certificate could not be verified.");
+  const status =
+    !hash || error || check?.certificateValid === false ? "error" : isLoading || !check ? "loading" : "success";
+  const message = !hash
+    ? "No certificate hash was provided."
+    : error
+      ? getErrorMessage(error, "This certificate could not be verified.")
+      : "This certificate is not valid.";
 
-  // The QR link carries the approver's details; fall back to what the backend returns.
-  const approvedBy = certificate?.approvedBy ?? certificate?.application.approvedBy;
-  const approverName = [
-    searchParams.get("approvedByFirstName") ?? approvedBy?.firstName,
-    searchParams.get("approvedByLastName") ?? approvedBy?.lastName,
-  ]
+  // The backend only confirms validity; the approver's details come from the QR link itself.
+  const approverName = [searchParams.get("approvedByFirstName"), searchParams.get("approvedByLastName")]
     .filter(Boolean)
     .join(" ");
-  const approverLga = searchParams.get("approvedByLga") ?? approvedBy?.lga ?? "";
+  const approverLga = searchParams.get("approvedByLga") ?? "";
 
   return (
     <main className="min-h-screen bg-[#edf3ef] flex items-center justify-center px-4 py-10">
@@ -48,12 +49,7 @@ const CertValidation = () => {
             <p className="mt-3 text-gray-600">
               This certificate has been successfully verified by Obafemi Owode Local Government.
             </p>
-            {certificate?.application.fullNames && (
-              <p className="mt-5 border-t border-gray-200 pt-4 font-semibold text-gray-900">
-                {certificate.application.fullNames}
-              </p>
-            )}
-            <p className="mt-4 text-sm text-gray-600">
+            <p className="mt-5 border-t border-gray-200 pt-4 text-sm text-gray-600">
               <span className="font-semibold text-gray-900">Approved by: </span>
               {approverName || "Approver details unavailable"}
             </p>
