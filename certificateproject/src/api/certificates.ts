@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { http, unwrap } from "@/lib/http";
 import { queryKeys } from "./queryKeys";
-import type { Certificate, PaymentMethod, VerificationPayment, VerifiedCertificate } from "@/types/api";
+import type { Certificate, HashCheck, PaymentMethod, VerificationPayment, VerifiedCertificate } from "@/types/api";
 
 const pickCertificate = (data: { certificate?: Certificate } | Certificate): Certificate =>
   ("certificate" in data && data.certificate ? data.certificate : data) as Certificate;
@@ -43,8 +43,7 @@ export const certificatesApi = {
   verifyCode: async (code: string) =>
     pickVerified(await unwrap(http.get("/certificate/verify", { params: { code } }))),
   /** Public: checks the hash encoded in a certificate's QR code. */
-  verifyHash: async (hash: string) =>
-    pickVerified(await unwrap(http.get(`/certificate/verify-hash/${encodeURIComponent(hash)}`))),
+  verifyHash: (hash: string) => unwrap<HashCheck>(http.get(`/certificate/verify-hash/${encodeURIComponent(hash)}`)),
   nullifyVerification: (ref: string) =>
     unwrap<unknown>(http.delete("/certificate/nullify-verification", { params: { ref } })),
 
