@@ -30,7 +30,9 @@ export type CertificateSource = Partial<Omit<Certificate, "application">> &
 
 export const CERTIFICATE_DATE = "8th day of October, 2026";
 export const ORGANIZATION_LOCATION = "Owode Egba, Ogun State, Nigeria";
-const DEFAULT_LGA = "Abeokuta South";
+/** This portal issues for Obafemi-Owode; written as on the certificate. */
+const HOME_LGA = "Obafemi-Owode";
+const HOME_LGA_PATTERN = /^obafemi[\s-]*owode$/i;
 
 const titleCase = (value: string) =>
   value
@@ -55,7 +57,7 @@ export const toCertificateView = (source: CertificateSource, fallbackHash = ""):
     certificateRef: source.certificateRef ?? null,
     hash: source.certificateHash || source.hash || fallbackHash || source._id || "certificate",
     signingLga,
-    lgaName: titleCase(signingLga || DEFAULT_LGA),
+    lgaName: !signingLga || HOME_LGA_PATTERN.test(signingLga.trim()) ? HOME_LGA : titleCase(signingLga),
     approvedBy: source.approvedBy ?? app?.approvedBy ?? null,
   };
 };

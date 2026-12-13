@@ -2,8 +2,12 @@ import { useSearchParams } from "react-router-dom";
 import { CheckCircle2, CircleAlert, LoaderCircle, ShieldCheck } from "lucide-react";
 import { useVerifyCertificateHash } from "@/api/certificates";
 import { getErrorMessage } from "@/lib/http";
+import VerifiedCertificateView from "./certificate/VerifiedCertificateView";
 
-/** Landing page of the QR code printed on a certificate: confirms the certificate is genuine. */
+/**
+ * Landing page of the QR code printed on a certificate: confirms it is genuine and
+ * shows the certificate as issued (or a short confirmation if the backend sends none).
+ */
 const CertValidation = () => {
   const [searchParams] = useSearchParams();
   const hash = searchParams.get("hash") ?? undefined;
@@ -22,6 +26,8 @@ const CertValidation = () => {
     .filter(Boolean)
     .join(" ");
   const approverLga = searchParams.get("approvedByLga") ?? "";
+
+  if (status === "success" && check?.certificate) return <VerifiedCertificateView certificate={check.certificate} />;
 
   return (
     <main className="min-h-screen bg-[#edf3ef] flex items-center justify-center px-4 py-10">

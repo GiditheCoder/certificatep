@@ -131,17 +131,17 @@ const CertificatePdf = ({ view, signatory, qrCode }: CertificatePdfProps) => {
             <Text style={styles.certificateType}>Certificate of Origin</Text>
 
             <View style={styles.body}>
-              <Text style={styles.bodyText}>This is to certify that from enquiry made</Text>
+              <Text style={styles.bodyText}>This is to certify that, from enquiries made,</Text>
               <Text style={[styles.bodyText, styles.emphasized, styles.holderName]}>{view.fullNames},</Text>
-              <Text style={styles.bodyText}>whose photograph passport is affixed above and who resides at</Text>
-              <Text style={[styles.bodyText, styles.emphasized]}>{view.residence}</Text>
+              <Text style={styles.bodyText}>whose passport photograph is affixed above and who resides at</Text>
+              <Text style={[styles.bodyText, styles.emphasized]}>{view.residence},</Text>
               <Text style={styles.bodyText}>
-                is a native of <Text style={styles.emphasized}>{view.placeOfOrigin}</Text> of
+                is a native of <Text style={styles.emphasized}>{view.placeOfOrigin}</Text> in
               </Text>
               <Text style={styles.bodyText}>{view.lgaName} Local Government Area of Ogun State, Nigeria.</Text>
               <Text style={styles.issuanceText}>
-                This Certificate of Origin is issued today under my hand and the public seal of {view.lgaName} Local
-                Government at Owode this day {CERTIFICATE_DATE}.
+                This Certificate of Origin is issued under my hand and the official seal of {view.lgaName} Local
+                Government at Owode this {CERTIFICATE_DATE}.
               </Text>
             </View>
 

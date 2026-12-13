@@ -117,17 +117,17 @@ const CertificateDocument = ({ view, signatory }: CertificateDocumentProps) => {
           <p className="py-4 text-center text-2xl font-serif text-red-600 sm:py-5 sm:text-4xl">Certificate of Origin</p>
 
           <div className="space-y-2 text-center text-sm font-medium leading-6 text-[#19221d] sm:text-base sm:leading-7">
-            <p>This is to certify that from enquiry made</p>
+            <p>This is to certify that, from enquiries made,</p>
             <p className="text-xl font-bold sm:text-2xl">{view.fullNames},</p>
-            <p>whose photograph passport is affixed above and who resides at</p>
-            <p className="font-bold underline">{view.residence}</p>
+            <p>whose passport photograph is affixed above and who resides at</p>
+            <p className="font-bold underline">{view.residence},</p>
             <p>
-              is a native of <strong className="underline">{view.placeOfOrigin}</strong> of
+              is a native of <strong className="underline">{view.placeOfOrigin}</strong> in
             </p>
             <p>{view.lgaName} Local Government Area of Ogun State, Nigeria.</p>
             <p className="pt-3">
-              This Certificate of Origin is issued today under my hand and the public seal of {view.lgaName} Local
-              Government at Owode this day {CERTIFICATE_DATE}.
+              This Certificate of Origin is issued under my hand and the official seal of {view.lgaName} Local
+              Government at Owode this {CERTIFICATE_DATE}.
             </p>
           </div>
 
