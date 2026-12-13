@@ -106,7 +106,7 @@ const CertificateDocument = ({ view, signatory }: CertificateDocumentProps) => {
               </div>
               <div className="shrink-0 rounded-lg border border-gray-200 bg-white p-2 shadow-sm">
                 <QRCode
-                  value={createValidationUrl(view.fullNames, view.certificateRef)}
+                  value={createValidationUrl(view.hash, view.approvedBy)}
                   size={84}
                   title="Scan to validate this certificate"
                 />
