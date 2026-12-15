@@ -99,11 +99,12 @@ const Hero = () => {
             className="bg-[#E3F2E7] text-green-700 px-2 sm:px-3 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm mb-3"
           >
             <span className="bg-white text-[#11860F] px-2 py-0.5 rounded-full font-bold">New!</span>
-            <span className="font-bold ml-1">Apply for Obafemi Owode Certificates of Origin →</span>
+            <span className="font-bold ml-1">Apply for Obafemi Owode Local Government Certificates of Origin →</span>
           </Link>
 
           <h1 className="text-[1.75rem] sm:text-[2.125rem] md:text-[2.625rem] lg:text-[3.375rem] font-bold leading-tight">
             Apply for Obafemi Owode <br />
+            Local Government <br />
             Certificates of Origin <br />
             <span className="text-[#11860F]">Easily</span>
           </h1>
