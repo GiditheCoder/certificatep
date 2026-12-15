@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { AlertCircle, FileText, Loader2, X } from "lucide-react";
 import {
@@ -61,7 +61,6 @@ const Application = () => {
   const { user } = useUser();
   const [searchParams] = useSearchParams();
   const editId = searchParams.get("id");
-  const startNew = searchParams.get("new") === "1";
   const paymentStatus = searchParams.get("status");
 
   const createApplication = useCreateApplication();
@@ -102,16 +101,6 @@ const Application = () => {
       setPrefilling(false);
       return undefined;
     }
-    if (startNew) {
-      loadedId.current = null;
-      savedSnapshot.current = null;
-      setApplicationId(null);
-      setValues(EMPTY_FORM);
-      setSavedFiles(NO_SAVED_FILES);
-      setRejectionReason(null);
-      setPrefilling(false);
-      return undefined;
-    }
     if (editId && editId === loadedId.current) {
       setPrefilling(false);
       return undefined;
@@ -121,13 +110,17 @@ const Application = () => {
     setPrefilling(true);
     (async () => {
       try {
-        const app = editId
-          ? await applicationsApi.get(editId)
-          : findResumableApplication(await applicationsApi.listMine());
+        // One certificate per account: without an id, open the account's existing application.
+        const mine = editId ? [] : await applicationsApi.listMine();
+        const app = editId ? await applicationsApi.get(editId) : (findResumableApplication(mine) ?? mine[0]);
         if (!active || !app) return;
 
         if (!isEditableApplication(app)) {
-          toast.info("This application has been approved and can no longer be changed.");
+          toast.info(
+            editId
+              ? "This application has been approved and can no longer be changed."
+              : "Your account already has a certificate. Each account can have only one."
+          );
           navigate("/dashboard", { replace: true });
           return;
         }
@@ -143,7 +136,11 @@ const Application = () => {
 
         if (!editId) {
           navigate(`/application?id=${encodeURIComponent(app._id)}`, { replace: true });
-          toast.info("We found your unpaid application. Continue where you left off.");
+          toast.info(
+            app.status === "pending_payment"
+              ? "We found your unpaid application. Continue where you left off."
+              : "Each account can have one application. Here is yours."
+          );
         }
       } catch (error) {
         if (active) toast.error(getErrorMessage(error, "Could not load your saved application."));
@@ -154,7 +151,7 @@ const Application = () => {
     return () => {
       active = false;
     };
-  }, [editId, startNew, paymentStatus, navigate]);
+  }, [editId, paymentStatus, navigate]);
 
   const setField = <K extends keyof ApplicationFormValues>(name: K, value: ApplicationFormValues[K]) => {
     setValues((previous) => ({ ...previous, [name]: value }));
@@ -408,11 +405,8 @@ const Application = () => {
           )}
 
           {applicationId && !resubmitting && (
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-sm text-sky-800">
-              <span>You are editing your saved application.</span>
-              <Link to="/application?new=1" className="font-semibold underline hover:text-sky-950">
-                Start a new application instead
-              </Link>
+            <div className="mb-4 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-sm text-sky-800">
+              You are editing your saved application.
             </div>
           )}
 

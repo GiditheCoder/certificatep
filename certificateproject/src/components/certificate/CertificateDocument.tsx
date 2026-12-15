@@ -4,7 +4,6 @@ import StateLogo from "@/images/owode.jpeg";
 import Borderside from "@/images/border.png";
 import type { Signatory } from "@/types/api";
 import {
-  CERTIFICATE_DATE,
   ORGANIZATION_LOCATION,
   createValidationUrl,
   resolveImageSource,
@@ -85,8 +84,9 @@ const CertificateDocument = ({ view, signatory }: CertificateDocumentProps) => {
           ))}
         </div>
 
-        <div className="relative z-10">
-          <div className="flex flex-col items-center pb-5 text-center">
+        {/* Even gaps between the heading, photo and QR, title, text and signatures. */}
+        <div className="relative z-10 flex flex-col gap-6 sm:gap-9">
+          <div className="flex flex-col items-center text-center">
             <img src={StateLogo} alt="Ogun State seal" className="h-20 w-20 shrink-0 object-contain sm:h-24 sm:w-24" />
             <h1 className="mt-2 w-full text-center text-[clamp(1.05rem,4vw,2rem)] font-black uppercase tracking-[0.03em] leading-tight text-[#111111]">
               {view.lgaName} Local Government
@@ -100,21 +100,22 @@ const CertificateDocument = ({ view, signatory }: CertificateDocumentProps) => {
               </p>
             )}
             <p className="mt-2 text-[9px] font-bold uppercase text-red-600 sm:text-[10px]">Office of the Chairman</p>
-            <div className="mt-3 flex w-full max-w-lg items-center justify-between gap-20 px-4 sm:gap-32">
-              <div className="h-24 w-20 shrink-0 border border-[#9cb99f] bg-[#f7faf7] p-1 sm:h-32 sm:w-28">
-                <Photo src={resolveImageSource(view.passport)} />
-              </div>
-              <div className="shrink-0 rounded-lg border border-gray-200 bg-white p-2 shadow-sm">
-                <QRCode
-                  value={createValidationUrl(view.hash, view.approvedBy)}
-                  size={84}
-                  title="Scan to validate this certificate"
-                />
-              </div>
+          </div>
+
+          <div className="mx-auto flex w-full max-w-lg items-center justify-between gap-20 px-4 sm:gap-32">
+            <div className="h-24 w-20 shrink-0 border border-[#9cb99f] bg-[#f7faf7] p-1 sm:h-32 sm:w-28">
+              <Photo src={resolveImageSource(view.passport)} />
+            </div>
+            <div className="shrink-0 rounded-lg border border-gray-200 bg-white p-2 shadow-sm">
+              <QRCode
+                value={createValidationUrl(view.hash, view.approvedBy)}
+                size={84}
+                title="Scan to validate this certificate"
+              />
             </div>
           </div>
 
-          <p className="py-4 text-center text-2xl font-serif text-red-600 sm:py-5 sm:text-4xl">Certificate of Origin</p>
+          <p className="text-center text-2xl font-serif text-red-600 sm:text-4xl">Certificate of Origin</p>
 
           <div className="space-y-2 text-center text-sm font-medium leading-6 text-[#19221d] sm:text-base sm:leading-7">
             <p>This is to certify that, from enquiries made,</p>
@@ -127,11 +128,11 @@ const CertificateDocument = ({ view, signatory }: CertificateDocumentProps) => {
             <p>{view.lgaName} Local Government Area of Ogun State, Nigeria.</p>
             <p className="pt-3">
               This Certificate of Origin is issued under my hand and the official seal of {view.lgaName} Local
-              Government at Owode this {CERTIFICATE_DATE}.
+              Government at Owode this {view.issuedOn}.
             </p>
           </div>
 
-          <div className="mt-10 mb-8 flex flex-col items-end justify-between gap-8 px-2 sm:mt-12 sm:mb-10 sm:flex-row sm:px-8">
+          <div className="mb-8 flex flex-col items-end justify-between gap-8 px-2 sm:mb-10 sm:flex-row sm:px-8">
             <SignatureLine src={signatory?.chairmanSignature} title="Executive Chairman" />
             <SignatureLine src={signatory?.secretarySignature} title="Secretary to the Local Government" />
           </div>

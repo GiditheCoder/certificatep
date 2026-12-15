@@ -15,6 +15,8 @@ export interface CertificateView {
   /** Title-cased LGA name printed on the certificate. */
   lgaName: string;
   approvedBy: ApprovedBy | null;
+  /** Approval date as written on the certificate, e.g. "13th day of December, 2026". */
+  issuedOn: string;
 }
 
 /**
@@ -28,7 +30,24 @@ export type CertificateSource = Partial<Omit<Certificate, "application">> &
     hash?: string;
   };
 
-export const CERTIFICATE_DATE = "8th day of October, 2026";
+const ordinal = (day: number) => {
+  const tens = day % 100;
+  if (tens >= 11 && tens <= 13) return `${day}th`;
+  return `${day}${({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[day % 10] ?? "th"}`;
+};
+
+/** "13th day of December, 2026", in Nigerian time. */
+export const formatIssueDate = (iso: string | undefined) => {
+  const date = iso ? new Date(iso) : new Date();
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Africa/Lagos",
+  }).formatToParts(Number.isNaN(date.getTime()) ? new Date() : date);
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${ordinal(Number(part("day")))} day of ${part("month")}, ${part("year")}`;
+};
 export const ORGANIZATION_LOCATION = "Owode Egba, Ogun State, Nigeria";
 /** This portal issues for Obafemi-Owode; written as on the certificate. */
 const HOME_LGA = "Obafemi-Owode";
@@ -59,6 +78,8 @@ export const toCertificateView = (source: CertificateSource, fallbackHash = ""):
     signingLga,
     lgaName: !signingLga || HOME_LGA_PATTERN.test(signingLga.trim()) ? HOME_LGA : titleCase(signingLga),
     approvedBy: source.approvedBy ?? app?.approvedBy ?? null,
+    // The certificate record is created when the application is approved.
+    issuedOn: formatIssueDate(source.application ? source.createdAt : (source.createdAt ?? app?.updatedAt)),
   };
 };
 

@@ -88,6 +88,9 @@ const Dashboard = () => {
   const approvedApps = applications.filter((app) => app.status === "approved");
   const shownApps = activeTab === "pending" ? pendingApps : activeTab === "approved" ? approvedApps : applications;
 
+  // One certificate per account: the start buttons show only before the first application.
+  const canApply = !isLoading && !isError && applications.length === 0;
+
   const handleNewApplication = () => {
     if (!verified) {
       toast.error("User must be verified to start an application");
@@ -145,7 +148,7 @@ const Dashboard = () => {
   const needsAction = applications.filter((app) => app.status === "pending_payment" || app.status === "rejected").length;
   const firstName = user?.firstName ? user.firstName.charAt(0).toUpperCase() + user.firstName.slice(1) : "there";
 
-  const newApplicationButton = (
+  const newApplicationButton = canApply && (
     <button type="button" className={`${BUTTON_PRIMARY} hidden sm:inline-flex`} onClick={handleNewApplication}>
       <FilePlus2 className="h-4 w-4" aria-hidden="true" />
       New application
@@ -258,36 +261,38 @@ const Dashboard = () => {
           <StatCard label="Certificates" value={approvedApps.length} icon={Award} tone="green" loading={isLoading} />
         </div>
 
-        <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-green-600 via-green-700 to-green-800 p-5 text-white shadow-sm sm:p-8">
-          <img src={blob} alt="" className="pointer-events-none absolute -right-16 -top-20 w-80 opacity-10" />
-          <img src={blob} alt="" className="pointer-events-none absolute -bottom-28 right-40 w-64 rotate-45 opacity-[0.07]" />
-          <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <h2 className="text-xl font-semibold tracking-tight sm:text-3xl">Start a New Application</h2>
-              <p className="mt-1.5 max-w-xl text-sm text-green-50/90 sm:text-base">
-                Apply for your Obafemi Owode Certificate of Origin online, in a few minutes.
-              </p>
-              <ol className="mt-4 flex flex-wrap gap-x-6 gap-y-1.5 text-xs text-green-50 sm:mt-5 sm:text-sm">
-                {STEPS.map((step, index) => (
-                  <li key={step} className="flex items-center gap-2">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/15 text-xs font-semibold ring-1 ring-inset ring-white/25">
-                      {index + 1}
-                    </span>
-                    {step}
-                  </li>
-                ))}
-              </ol>
+        {canApply && (
+          <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-green-600 via-green-700 to-green-800 p-5 text-white shadow-sm sm:p-8">
+            <img src={blob} alt="" className="pointer-events-none absolute -right-16 -top-20 w-80 opacity-10" />
+            <img src={blob} alt="" className="pointer-events-none absolute -bottom-28 right-40 w-64 rotate-45 opacity-[0.07]" />
+            <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+              <div>
+                <h2 className="text-xl font-semibold tracking-tight sm:text-3xl">Start a New Application</h2>
+                <p className="mt-1.5 max-w-xl text-sm text-green-50/90 sm:text-base">
+                  Apply for your Obafemi Owode Certificate of Origin online, in a few minutes.
+                </p>
+                <ol className="mt-4 flex flex-wrap gap-x-6 gap-y-1.5 text-xs text-green-50 sm:mt-5 sm:text-sm">
+                  {STEPS.map((step, index) => (
+                    <li key={step} className="flex items-center gap-2">
+                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/15 text-xs font-semibold ring-1 ring-inset ring-white/25">
+                        {index + 1}
+                      </span>
+                      {step}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+              <button
+                type="button"
+                onClick={handleNewApplication}
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-green-800 shadow-sm transition hover:bg-green-50"
+              >
+                New Application
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={handleNewApplication}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-green-800 shadow-sm transition hover:bg-green-50"
-            >
-              New Application
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
-        </section>
+          </section>
+        )}
 
         <section className={CARD}>
           <header className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-5 py-4 sm:px-6">
