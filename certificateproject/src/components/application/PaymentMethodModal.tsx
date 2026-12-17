@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import { CreditCard, Landmark, Loader2, X } from "lucide-react";
+import { CreditCard, /* Landmark, */ Loader2, X } from "lucide-react";
 import { usePayForApplication } from "@/api/applications";
 import { getErrorMessage } from "@/lib/http";
 import { rememberPayment } from "@/lib/pendingPayment";
@@ -14,12 +14,14 @@ const OPTIONS: ReadonlyArray<{ value: PaymentMethod; title: string; description:
     description: "Pay by card, USSD or bank on the secure Flutterwave page.",
     icon: <CreditCard className="mt-0.5 h-5 w-5 shrink-0 text-green-700" aria-hidden="true" />,
   },
-  {
-    value: "TRANSFER",
-    title: "Bank transfer",
-    description: "Get a temporary account number to transfer the fee into.",
-    icon: <Landmark className="mt-0.5 h-5 w-5 shrink-0 text-green-700" aria-hidden="true" />,
-  },
+  // Bank transfer is switched off for now; only online payment (Flutterwave) is offered.
+  // To bring it back, uncomment this option and Landmark in the lucide-react import.
+  // {
+  //   value: "TRANSFER",
+  //   title: "Bank transfer",
+  //   description: "Get a temporary account number to transfer the fee into.",
+  //   icon: <Landmark className="mt-0.5 h-5 w-5 shrink-0 text-green-700" aria-hidden="true" />,
+  // },
 ];
 
 interface PaymentMethodModalProps {

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import { Building2, CreditCard, Loader2, Mail } from "lucide-react";
+import { /* Building2, */ CreditCard, Loader2, Mail } from "lucide-react";
 import { useRequestVerificationCode } from "@/api/certificates";
 import { useUser } from "@/context/userContext";
 import { getErrorMessage } from "@/lib/http";
@@ -15,7 +15,9 @@ type Method = "online" | "transfer";
 
 const METHODS = [
   { value: "online", title: "Online payment", description: "Continue to the secure online payment page.", icon: CreditCard },
-  { value: "transfer", title: "Bank transfer", description: "Generate a temporary account for your verification request.", icon: Building2 },
+  // Bank transfer is switched off for now; only online payment (Flutterwave) is offered.
+  // To bring it back, uncomment this option and Building2 in the lucide-react import.
+  // { value: "transfer", title: "Bank transfer", description: "Generate a temporary account for your verification request.", icon: Building2 },
 ] as const satisfies ReadonlyArray<{ value: Method; title: string; description: string; icon: unknown }>;
 
 /**
@@ -104,7 +106,7 @@ const CertificateRequest = () => {
       <form onSubmit={handleSubmit} className={`${CARD} space-y-6 p-5 sm:p-8`} noValidate>
         <fieldset>
           <legend className={LABEL}>Payment method</legend>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3">
             {METHODS.map((option) => {
               const selected = method === option.value;
               return (
